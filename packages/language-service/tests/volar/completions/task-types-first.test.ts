@@ -77,9 +77,10 @@ describe("task types first", () => {
     expect(labels.slice(TASK_TYPES.length, TASK_TYPES.length + COMMON_FIELDS.length)).toEqual(
       COMMON_FIELDS,
     );
-    // `catch` (try), `foreach` (listen), `while` (for), `with` (each kind of call).
+    // `catch` (try), `foreach` (listen), `while` (for), `with` (each kind of call), and
+    // `toObjectStorage` (the calls that can upload their output).
     expect(new Set(labels.slice(TASK_TYPES.length + COMMON_FIELDS.length))).toEqual(
-      new Set(["catch", "foreach", "while", "with"]),
+      new Set(["catch", "foreach", "toObjectStorage", "while", "with"]),
     );
   });
 

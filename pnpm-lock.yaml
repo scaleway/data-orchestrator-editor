@@ -19,8 +19,8 @@ catalogs:
       specifier: ^5.6.1
       version: 5.6.1
     '@openworkflowspec/sdk':
-      specifier: ^1.1.0-alpha2
-      version: 1.1.0-alpha2
+      specifier: ^1.1.0-alpha4
+      version: 1.1.0-alpha4
     '@playwright/test':
       specifier: ^1.66.0
       version: 1.66.0
@@ -432,7 +432,7 @@ importers:
     dependencies:
       '@openworkflowspec/sdk':
         specifier: 'catalog:'
-        version: 1.1.0-alpha2
+        version: 1.1.0-alpha4
       '@volar/language-service':
         specifier: 'catalog:'
         version: 2.4.33(typescript@6.0.3)
@@ -487,7 +487,7 @@ importers:
         version: link:../i18n
       '@openworkflowspec/sdk':
         specifier: 'catalog:'
-        version: 1.1.0-alpha2
+        version: 1.1.0-alpha4
       '@xyflow/react':
         specifier: 'catalog:'
         version: 12.12.1(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -1178,8 +1178,8 @@ packages:
   '@neoconfetti/react@1.0.0':
     resolution: {integrity: sha512-klcSooChXXOzIm+SE5IISIAn3bYzYfPjbX7D7HoqZL84oAfgREeSg5vSIaSFH+DaGzzvImTyWe1OyrJ67vik4A==}
 
-  '@openworkflowspec/sdk@1.1.0-alpha2':
-    resolution: {integrity: sha512-PWHPtEUweBjTqclZ6RIRC3jwwDWhqOgQsUFjKa31wEOjWcWxBvfAUuE69cdSQlT6jKtCY4hAum3ilVNTDNCpJA==}
+  '@openworkflowspec/sdk@1.1.0-alpha4':
+    resolution: {integrity: sha1-LZ8vBVL78h2Ct/crby6JOhgLVDc=, tarball: https://gitlab.infra.online.net/api/v4/projects/12049/packages/npm/@openworkflowspec/sdk/-/@openworkflowspec/sdk-1.1.0-alpha4.tgz}
     engines: {node: '>=22.0.0', npm: '>=10.0.0'}
 
   '@oxc-parser/binding-android-arm-eabi@0.155.0':
@@ -3226,10 +3226,6 @@ packages:
   js-tokens@4.0.0:
     resolution: {integrity: sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ==}
 
-  js-yaml@5.5.1:
-    resolution: {integrity: sha512-yGfcrUmqLe9gF2XWYmoS05HHltnn8w+OW/F7EYBUXXTnqTRjOcliEcSQ/K4joI5ioKhwkAemxHAnxMNuwT5JLg==}
-    hasBin: true
-
   js-yaml@5.6.0:
     resolution: {integrity: sha512-fF1WnlbTX3gxmLf3gjj8qXnXFVMA1E7UcYQeUhI+FwyvAVE5kxaGqJWBIqBVyyxItIGfo3wU3xRzBJxR6iSG1g==}
     hasBin: true
@@ -4536,11 +4532,11 @@ snapshots:
 
   '@neoconfetti/react@1.0.0': {}
 
-  '@openworkflowspec/sdk@1.1.0-alpha2':
+  '@openworkflowspec/sdk@1.1.0-alpha4':
     dependencies:
       ajv: 8.20.0
       ajv-formats: 3.0.1(ajv@8.20.0)
-      js-yaml: 5.5.1
+      js-yaml: 5.6.0
       semver: 7.8.5
 
   '@oxc-parser/binding-android-arm-eabi@0.155.0':
@@ -6355,10 +6351,6 @@ snapshots:
   js-tokens@10.0.0: {}
 
   js-tokens@4.0.0: {}
-
-  js-yaml@5.5.1:
-    dependencies:
-      argparse: 3.0.3
 
   js-yaml@5.6.0:
     dependencies:

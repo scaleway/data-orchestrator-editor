@@ -71,6 +71,7 @@ describe("required fields first", () => {
       "output",
       "then",
       "timeout",
+      "toObjectStorage",
     ]);
   });
 

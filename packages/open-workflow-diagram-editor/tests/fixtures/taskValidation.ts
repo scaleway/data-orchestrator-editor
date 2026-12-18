@@ -286,7 +286,7 @@ export const VALID_TASKS: TaskCase[] = [
     task: {
       run: {
         return: "all",
-        script: { language: "python", arguments: { a: "b" }, environment: { A: "b" }, code: "x" },
+        script: { language: "python", arguments: ["a", "b"], environment: { A: "b" }, code: "x" },
       },
     },
   },
@@ -471,7 +471,7 @@ export const INVALID_TASKS: InvalidTaskCase[] = [
     task: { run: {} },
     fieldPaths: [],
     // Apply keeps the emptied `run`, so the error is the default variant's missing key.
-    levelPaths: ["run.container"],
+    levelPaths: ["run.serverless_container"],
   },
   {
     name: "wait that is neither a duration nor an object",

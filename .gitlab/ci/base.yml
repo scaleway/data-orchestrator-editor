@@ -1,0 +1,52 @@
+#
+# Copyright 2021-Present The Open Workflow Specification Authors
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+# http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+
+stages:
+  - validate
+  - build
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH && $CI_OPEN_MERGE_REQUESTS == null
+    - if: $CI_COMMIT_TAG
+    - if: $CI_PIPELINE_SOURCE == "web"
+
+default:
+  image: node:24-bookworm
+  # Runner tag used by this project's shared runners.
+  tags:
+    - docker
+  interruptible: true
+  cache:
+    key:
+      files:
+        - pnpm-lock.yaml
+    paths:
+      - .pnpm-store/
+      - .cache/ms-playwright/
+
+variables:
+  PNPM_STORE_DIR: "$CI_PROJECT_DIR/.pnpm-store"
+  PLAYWRIGHT_BROWSERS_PATH: "$CI_PROJECT_DIR/.cache/ms-playwright"
+
+.pnpm-setup:
+  before_script:
+    - corepack enable
+    - corepack prepare pnpm@10.32.0 --activate
+    # GITLAB_NPM_TOKEN is used when set; otherwise fall back to the job token.
+    - export GITLAB_NPM_TOKEN="${GITLAB_NPM_TOKEN:-$CI_JOB_TOKEN}"
+    - pnpm config set store-dir "$PNPM_STORE_DIR"

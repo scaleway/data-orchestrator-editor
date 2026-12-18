@@ -828,7 +828,7 @@ describe("computeSentinelDefaults with an option chosen by its presence key alon
   // `run: {}` holds no option's key (Apply writes the chosen one, `shell: {}`): like a task
   // loaded with it, it opens on the first option.
   it("opens an empty run on the first option", () => {
-    expect(runLabel({}, { run: "Run Shell" })).toBe("Run Container");
+    expect(runLabel({}, { run: "Run Shell" })).toBe("Run Serverless Container");
   });
 });
 

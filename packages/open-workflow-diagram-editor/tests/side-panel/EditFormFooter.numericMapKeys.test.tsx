@@ -16,7 +16,7 @@
 
 /**
  * A map entry whose key is a number (`123`, a port `8080`) is a key, never a list index:
- * the map stays an object (#626 script arguments, #624 container ports).
+ * the map stays an object (#626 numeric map keys, #624 container ports).
  */
 
 import { describe, it, expect, vi } from "vitest";
@@ -45,10 +45,10 @@ async function addEntry(user: User, key: string, value: string) {
 
 describe.each([
   {
-    name: "script arguments",
-    nodeId: "/do/summarise",
-    map: "Arguments",
-    at: ["script", "arguments"],
+    name: "container environment",
+    nodeId: "/do/buildImage",
+    map: "Environment",
+    at: ["container", "environment"],
   },
   { name: "container ports", nodeId: "/do/buildImage", map: "Ports", at: ["container", "ports"] },
 ])("$name with a number key", ({ nodeId, map, at }) => {

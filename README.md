@@ -41,6 +41,19 @@ To build and run the editor locally, you will need:
 - **Node.js**: `^22.22.2 || ^24.15.0 || >=26.0.0` (see [nodejs.org](https://nodejs.org/))
 - **pnpm**: `10.32.0` (exact version, enforced by `packageManager` field)
 
+### Private SDK registry
+
+`@openworkflowspec/sdk` is published to the GitLab Package Registry of project 12049. The repository `.npmrc` points the `@openworkflowspec` scope to that
+registry and reads the token from the `GITLAB_NPM_TOKEN` environment variable:
+
+```bash
+export GITLAB_NPM_TOKEN=<your GitLab token with read_api scope>
+pnpm install
+```
+
+In GitLab CI, define a masked `GITLAB_NPM_TOKEN` variable (or rely on
+`CI_JOB_TOKEN` when the job token is allowed to read the SDK package).
+
 ## Getting Started with the Diagram Editor
 
 See the [Getting Started guide](./packages/open-workflow-diagram-editor/README.md#getting-started) for installation and usage instructions for the Open Workflow Diagram Editor React component.
