@@ -64,7 +64,3 @@ The workflow refuses to overwrite an existing release and requires the tag to al
   It checks dependency consistency (`syncpack`) then builds and tests the whole workspace
   (`lint`, `typecheck`, unit and Playwright e2e tests). Playwright reports are uploaded as
   artifacts when a run fails.
-- `CI :: CodeQL` ([ci_codeql.yml](https://github.com/scaleway/data-orchestrator-editor/actions/workflows/ci_codeql.yml)):
-  weekly and per-push security analysis.
-- `CI :: License headers` ([ci_check_license_headers.yaml](https://github.com/scaleway/data-orchestrator-editor/actions/workflows/ci_check_license_headers.yaml)):
-  Apache RAT check on license headers.
