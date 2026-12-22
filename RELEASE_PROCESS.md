@@ -16,83 +16,55 @@
 
 # Release Process
 
-## 1. Prepare Release
+Releases are GitHub Releases only. Nothing is published to the public npm registry: the release workflow builds and tests the workspace, then creates a GitHub release for the tag.
 
-1. Go to: https://github.com/open-workflow-specification/editor/actions/workflows/prepare-release.yaml
-2. Click **"Run workflow"**
-3. Select the branch to release from:
-   - **`main`** - for normal releases (1.0.0, 1.1.0, 2.0.0)
-   - **`1.0.x`** - for patch releases on a previous release 1.x
-4. Click **"Run workflow"**
-5. A release PR with title "chore: version packages" with a version bump will be created by the CI
+## 1. Preparing a release
 
-## 2. Review and Merge
+1. Verify the workspace is clean and set the target version in the root `package.json`.
+   The root `package.json` version is the single source of truth for release tags.
+2. Run the checks locally:
 
-1. Review the "chore: version packages" PR
-2. Check version bumps and CHANGELOGs are correct
-3. Merge the PR to start publishing the new release
+   ```bash
+   pnpm install --frozen-lockfile
+   pnpm dependencies:check
+   pnpm --workspace-concurrency=1 build:prod
+   ```
 
-## 3. Publish (no action needed)
+3. Commit and merge the version bump (signed commit, `chore: SAA-XXX ...`).
 
-On merge, the publish workflow automatically (no manual action needed):
+## 2. Creating the release
 
-- Builds and tests packages
-- Publishes to npm
-- Creates git tags and GitHub releases
-- Deploys the Storybook to GitHub Pages, built from the new tag
+1. Create and push the tag using the exact format `v<package.json version>`:
 
-Check CI run at: [https://github.com/open-workflow-specification/editor/actions/workflows/publish-release.yaml](https://github.com/open-workflow-specification/editor/actions/workflows/publish-release.yaml)
-GitHub Releases: [https://github.com/open-workflow-specification/editor/releases](https://github.com/open-workflow-specification/editor/releases)
-NPM publishing at: [https://www.npmjs.com/package/@openworkflowspec/diagram-editor?activeTab=versions](https://www.npmjs.com/package/@openworkflowspec/diagram-editor?activeTab=versions)
-GitHub Pages: [https://open-workflow-specification.github.io/editor/latest/](https://open-workflow-specification.github.io/editor/latest/)
+   ```bash
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
 
----
+2. The `GitHub release` workflow (`.github/workflows/release.yml`):
+   - Verifies that the tag matches the root `package.json` version (`pnpm release:preflight`)
+   - Runs `pnpm dependencies:check`
+   - Builds and tests the workspace (`build:prod`, including Playwright e2e tests)
+   - Creates the GitHub release with auto-generated notes
 
-# GitHub Pages Deployment
+3. Review the release notes on the [releases page](https://github.com/scaleway/data-orchestrator-editor/releases) and adjust them if needed.
 
-Every release is published to GitHub Pages by `.github/workflows/deploy-pages.yaml`, run as the final job of the publish workflow.
+## 3. Retrying a failed release
 
-## What gets deployed
+Delete the draft/failed GitHub release if one was created, fix the issue, and re-run the workflow from the Actions tab (`workflow_dispatch`) with the same tag.
 
-The Storybook build, made from the **git tag** just published — never from `main`. The deployed site therefore shows only what is on npm. Unreleased work on `main` keeps its Netlify preview (see `netlify.toml`) and never reaches Pages.
-
-## Layout
-
-Versioned deployments are retained on the `gh-pages` branch:
-
-```
-/1.1.0/           permanent version URL
-/1.2.0/
-/latest/          current release
-```
-
-Link to `/latest/` for a URL that follows releases, or to a specific version for a stable versioned URL.
-
-`latest` is updated by releases published from `main`. Patch releases from an `X.Y.x` maintenance branch are published under their versioned URL without changing `latest`.
-
-## Deploying a tag manually
-
-To backfill an older release or redeploy after a failed run, run the ["Release :: Deploy to GitHub Pages"](https://github.com/open-workflow-specification/editor/actions/workflows/deploy-pages.yaml)
-workflow with the version number, e.g. `1.1.0`. The workflow builds from the corresponding git tag.
-
-Or using the GitHub CLI:
-
-```bash
-gh workflow run deploy-pages.yaml \
-  --repo open-workflow-specification/editor \
-  --field version=1.1.0 \
-  --field latest=false
-```
+The workflow refuses to overwrite an existing release and requires the tag to already exist (`--verify-tag`).
 
 ---
 
-# Branching Model
+# Continuous Integration
 
-## Normal Development (main branch):
-
-- Development happens on `main`
-- Run "Prepare Release" workflow from main branch
-
-## Maintenance Releases (X.Y.x branches):
-
-Created only when you need to patch an old version while `main` has moved forward.
+- `Node CI` ([node-ci.yml](https://github.com/scaleway/data-orchestrator-editor/actions/workflows/node-ci.yml)):
+  runs on pushes to `main` and `develop/**` branches and on pull requests targeting `main`.
+  It checks dependency consistency (`syncpack`) then builds and tests the whole workspace
+  (`lint`, `typecheck`, unit and Playwright e2e tests). Playwright reports are uploaded as
+  artifacts when a run fails.
+- `CI :: CodeQL` ([ci_codeql.yml](https://github.com/scaleway/data-orchestrator-editor/actions/workflows/ci_codeql.yml)):
+  weekly and per-push security analysis.
+- `CI :: License headers` ([ci_check_license_headers.yaml](https://github.com/scaleway/data-orchestrator-editor/actions/workflows/ci_check_license_headers.yaml)):
+  Apache RAT check on license headers.

@@ -1,21 +1,22 @@
 {
-  "name": "data-orchestrator-editor",
-  "private": true,
-  "description": "Open Workflow Specification Visual Editor",
-  "homepage": "https://github.com/open-workflow-specification/editor",
+  "name": "@scaleway/data-orchestrator-editor",
+  "version": "0.1.0",
+  "description": "Scaleway Data Orchestrator Specification Visual Editor, based on the Open Workflow Specification",
+  "homepage": "https://github.com/scaleway/data-orchestrator-editor#readme",
   "bugs": {
-    "url": "https://github.com/open-workflow-specification/editor/issues"
+    "url": "https://github.com/scaleway/data-orchestrator-editor/issues"
   },
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/open-workflow-specification/editor.git"
+    "url": "git+https://github.com/scaleway/data-orchestrator-editor.git"
   },
   "type": "module",
   "scripts": {
     "changeset": "changeset",
     "dependencies:check": "syncpack lint",
     "dependencies:fix": "syncpack fix",
+    "release:preflight": "node scripts/release-preflight.mjs",
     "format": "oxfmt --config .oxfmtrc.json",
     "format:check": "oxfmt --config .oxfmtrc.json --check",
     "build:prod": "pnpm -r --stream --if-present build:prod",
@@ -46,5 +47,7 @@
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0",
     "pnpm": "10.32.0"
   },
-  "packageManager": "pnpm@10.32.0"
+  "packageManager": "pnpm@10.32.0",
+  "schemaVersion": "1.0.3",
+  "supportedDslVersions": ">=1.0.0-0 <=1.1.0"
 }
