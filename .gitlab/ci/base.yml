@@ -17,6 +17,7 @@
 stages:
   - validate
   - build
+  - release
 
 workflow:
   rules:

@@ -29,7 +29,7 @@
     },
     {
       "label": "Ignore root package version",
-      "packages": ["open-workflow-editor"],
+      "packages": ["data-orchestrator-editor"],
       "dependencyTypes": ["local"],
       "isIgnored": true
     },
