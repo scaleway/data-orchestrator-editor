@@ -26,8 +26,8 @@ import * as React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Specification } from "@openworkflowspec/sdk";
-import { GraphNodeType } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
+import { GraphNodeType } from "@scaleway/data-orchestrator-sdk-typescript";
 import { TRY_CATCH_BACKOFF_WORKFLOW, TRY_CATCH_BACKOFF_RICH_WORKFLOW } from "../fixtures/workflows";
 
 vi.mock("../../src/side-panel/forms/ui/combobox", async () => {

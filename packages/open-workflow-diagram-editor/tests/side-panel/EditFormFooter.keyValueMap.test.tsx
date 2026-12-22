@@ -24,7 +24,7 @@ import * as React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 
 vi.mock("../../src/side-panel/forms/ui/combobox", async () => {
   const { createComboboxStub } = await import("../test-utils/combobox-stub");

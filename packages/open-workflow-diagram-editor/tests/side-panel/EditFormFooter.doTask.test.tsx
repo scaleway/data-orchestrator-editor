@@ -27,7 +27,7 @@ import * as React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { openCommonFields } from "../test-utils/drill-helpers";
 import { panel } from "../test-utils/panel-helpers";
 

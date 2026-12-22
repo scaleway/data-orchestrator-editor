@@ -16,7 +16,11 @@
 
 import { describe, it, expect, beforeAll } from "vitest";
 import * as RF from "@xyflow/react";
-import { FlatGraphNode, GraphNodeType, Specification } from "@openworkflowspec/sdk";
+import {
+  FlatGraphNode,
+  GraphNodeType,
+  Specification,
+} from "@scaleway/data-orchestrator-sdk-typescript";
 import {
   getEdgeType,
   edgeSourceAndTargetExist,

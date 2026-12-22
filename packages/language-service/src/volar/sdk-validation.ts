@@ -20,7 +20,7 @@ import type {
   LanguageServicePlugin,
   Position,
 } from "@volar/language-service";
-import { DslValidationError, validate } from "@openworkflowspec/sdk";
+import { DslValidationError, validate } from "@scaleway/data-orchestrator-sdk-typescript";
 import {
   isAlias,
   isMap,

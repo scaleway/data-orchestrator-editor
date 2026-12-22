@@ -14,7 +14,11 @@
  * limitations under the License.
  */
 
-import { FlatGraph, FlatGraphNode, GraphNodeType } from "@openworkflowspec/sdk";
+import {
+  FlatGraph,
+  FlatGraphNode,
+  GraphNodeType,
+} from "@scaleway/data-orchestrator-sdk-typescript";
 
 export function createFlatGraph(
   nodes: FlatGraphNode[],

@@ -233,7 +233,9 @@ describe("collectTaskErrors", () => {
     });
 
     it("moves a level error to its field once one branch remains", () => {
-      expect(Object.keys(errorsOf("run", { run: {} }).levelErrors)).toEqual(["run.container"]);
+      expect(Object.keys(errorsOf("run", { run: {} }).levelErrors)).toEqual([
+        "run.serverless_container",
+      ]);
 
       const { fieldErrors, levelErrors } = errorsOf("run", {
         run: { shell: { arguments: ["a"] } },

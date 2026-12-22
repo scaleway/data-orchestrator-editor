@@ -14,18 +14,28 @@
 # limitations under the License.
 #
 
-name: "Release :: Prepare"
+name: Node CI
 
 on:
+  push:
+    branches: [main, "develop/**"]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
 
 jobs:
-  prepare-release:
+  build-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -34,15 +44,20 @@ jobs:
         uses: ./.github/actions/setup-ci
         with:
           pnpmInstall: true
+          playwrightInstall: true
 
-      - name: Create Release Pull Request
-        uses: changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+      - name: Check dependency and package version consistency
+        run: pnpm dependencies:check
+
+      - name: Build and test
+        run: pnpm --workspace-concurrency=1 build:prod
+
+      - name: Upload Playwright Artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          version-script: pnpm changeset version
-          pr-title: "chore: version packages"
-          commit-message: |
-            chore: version packages
-
-            Signed-off-by: github-actions[bot] <github-actions[bot]@users.noreply.github.com>
-          push-with-git-cli: false
-          create-github-releases: false
+          name: playwright-report
+          path: |
+            packages/**/playwright-report/
+            packages/**/test-results/
+          retention-days: 30

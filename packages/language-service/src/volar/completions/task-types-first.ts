@@ -15,7 +15,7 @@
  */
 
 import type { CompletionList, LanguageServicePlugin } from "@volar/language-service";
-import { workflowSchema } from "@openworkflowspec/sdk";
+import { workflowSchema } from "@scaleway/data-orchestrator-sdk-typescript";
 import { transformCompletions } from "./transform-completions";
 
 type Schema = { $ref?: string; oneOf?: Schema[]; properties?: Record<string, unknown> };

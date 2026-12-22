@@ -17,7 +17,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, screen } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { TaskForm } from "../../../src/side-panel/forms/TaskForm";
 import { EditFormFooter } from "../../../src/side-panel/EditFormFooter";
 import { getNestedValue } from "../../../src/core/taskDraft";

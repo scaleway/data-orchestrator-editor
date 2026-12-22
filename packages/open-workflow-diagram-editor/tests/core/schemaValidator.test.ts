@@ -232,7 +232,7 @@ describe("stripDiscriminatedCascade: missing task type key", () => {
 
   it("reduces a call task without its call key to the missing-key errors", () => {
     const result = stripDiscriminatedCascade(validateTaskData("call", { with: {} }) ?? []);
-    expect(result.filter((e) => e.keyword === "required")).toHaveLength(7);
+    expect(result.filter((e) => e.keyword === "required")).toHaveLength(12);
     expect(
       result.every(
         (e) =>

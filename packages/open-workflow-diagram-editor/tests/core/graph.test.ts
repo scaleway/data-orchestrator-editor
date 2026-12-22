@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { FlatGraphNode, GraphNodeType } from "@openworkflowspec/sdk";
+import { FlatGraphNode, GraphNodeType } from "@scaleway/data-orchestrator-sdk-typescript";
 import {
   getNodesByType,
   getTaskReferences,

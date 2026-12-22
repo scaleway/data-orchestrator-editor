@@ -434,6 +434,46 @@ exports[`parseValidationErrorMessage > parses validation errors from workflow wi
     "path": "/do/0/checkup",
   },
   {
+    "errorType": "#/oneOf/7/required",
+    "message": "must have required property 'call'",
+    "object": {
+      "missingProperty": "call",
+    },
+    "path": "/do/0/checkup",
+  },
+  {
+    "errorType": "#/oneOf/8/required",
+    "message": "must have required property 'call'",
+    "object": {
+      "missingProperty": "call",
+    },
+    "path": "/do/0/checkup",
+  },
+  {
+    "errorType": "#/oneOf/9/required",
+    "message": "must have required property 'call'",
+    "object": {
+      "missingProperty": "call",
+    },
+    "path": "/do/0/checkup",
+  },
+  {
+    "errorType": "#/oneOf/10/required",
+    "message": "must have required property 'call'",
+    "object": {
+      "missingProperty": "call",
+    },
+    "path": "/do/0/checkup",
+  },
+  {
+    "errorType": "#/oneOf/11/required",
+    "message": "must have required property 'call'",
+    "object": {
+      "missingProperty": "call",
+    },
+    "path": "/do/0/checkup",
+  },
+  {
     "errorType": "#/oneOf",
     "message": "must match exactly one schema in oneOf",
     "object": {
@@ -491,6 +531,46 @@ exports[`parseValidationErrorMessage > parses validation errors from workflow wi
   },
   {
     "errorType": "#/oneOf/6/required",
+    "message": "must have required property 'call'",
+    "object": {
+      "missingProperty": "call",
+    },
+    "path": "/do/0/checkup/do/1/checkup",
+  },
+  {
+    "errorType": "#/oneOf/7/required",
+    "message": "must have required property 'call'",
+    "object": {
+      "missingProperty": "call",
+    },
+    "path": "/do/0/checkup/do/1/checkup",
+  },
+  {
+    "errorType": "#/oneOf/8/required",
+    "message": "must have required property 'call'",
+    "object": {
+      "missingProperty": "call",
+    },
+    "path": "/do/0/checkup/do/1/checkup",
+  },
+  {
+    "errorType": "#/oneOf/9/required",
+    "message": "must have required property 'call'",
+    "object": {
+      "missingProperty": "call",
+    },
+    "path": "/do/0/checkup/do/1/checkup",
+  },
+  {
+    "errorType": "#/oneOf/10/required",
+    "message": "must have required property 'call'",
+    "object": {
+      "missingProperty": "call",
+    },
+    "path": "/do/0/checkup/do/1/checkup",
+  },
+  {
+    "errorType": "#/oneOf/11/required",
     "message": "must have required property 'call'",
     "object": {
       "missingProperty": "call",

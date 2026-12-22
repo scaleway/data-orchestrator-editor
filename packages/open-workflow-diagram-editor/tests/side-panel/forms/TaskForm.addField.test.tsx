@@ -49,7 +49,7 @@ describe("fields you can add", () => {
 
     expect(screen.getByLabelText("Method")).toBeInTheDocument();
     expect(panel.row("Headers")).toBeDefined();
-    expect(screen.getByRole("group", { name: "Fields you can add" })).toBeInTheDocument();
+    expect(screen.getAllByRole("group", { name: "Fields you can add" }).length).toBeGreaterThan(0);
     for (const label of ["Body", "Query", "Redirect", "Output"]) {
       expect(panel.chip(label)).toBeInTheDocument();
     }

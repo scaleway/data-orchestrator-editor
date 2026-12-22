@@ -25,7 +25,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { leaveLevel, openCommonFields } from "../test-utils/drill-helpers";
 
 vi.mock("../../src/side-panel/forms/ui/combobox", async () => {

@@ -32,7 +32,7 @@ import {
   FooterValidationCounter,
 } from "./forms/validation";
 import { Check } from "lucide-react";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { readSentinels } from "@/side-panel/forms/sentinels";
 import { buildTaskFromDraft } from "./forms/draft";
 import { useAddedFields } from "./forms/addedFields";

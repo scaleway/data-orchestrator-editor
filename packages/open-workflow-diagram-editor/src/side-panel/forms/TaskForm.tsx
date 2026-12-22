@@ -18,7 +18,7 @@ import * as React from "react";
 import { withCustomFieldsLabel } from "./mapEntries";
 import { FormProvider, useForm, useWatch } from "react-hook-form";
 import "./forms.css";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { useI18n } from "@openworkflowspec/i18n";
 import { getFormFieldsForNodeType, structuralEqual } from "@/core";
 import { COMMON_FIELDS_PATH, type FormFieldDescriptor } from "@/core/schemaToFormFields";

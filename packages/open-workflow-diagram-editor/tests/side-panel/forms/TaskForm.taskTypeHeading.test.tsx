@@ -16,7 +16,7 @@
 
 import { describe, expect, it } from "vitest";
 import { act, screen } from "@testing-library/react";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { TaskForm } from "../../../src/side-panel/forms/TaskForm";
 import {
   EMIT_CUSTOM_FIELDS_WORKFLOW,

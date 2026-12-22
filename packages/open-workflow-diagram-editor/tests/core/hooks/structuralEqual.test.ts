@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect } from "vitest";
-import { Classes, type Specification } from "@openworkflowspec/sdk";
+import { Classes, type Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { structuralEqual } from "../../../src/core/structuralEqual";
 import {
   BASIC_VALID_WORKFLOW_JSON,

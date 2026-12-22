@@ -41,6 +41,18 @@ To build and run the editor locally, you will need:
 - **Node.js**: `^22.22.2 || ^24.15.0 || >=26.0.0` (see [nodejs.org](https://nodejs.org/))
 - **pnpm**: `10.32.0` (exact version, enforced by `packageManager` field)
 
+### Workflow SDK
+
+The editor uses the Scaleway Data Orchestrator TypeScript SDK
+([@scaleway/data-orchestrator-sdk-typescript](https://github.com/scaleway/data-orchestrator-sdk-typescript)),
+which is distributed as a tarball attached to GitHub Releases rather than published to npm.
+Its version is pinned in `pnpm-workspace.yaml` as a release tarball URL, so no authentication
+is required:
+
+```bash
+pnpm install
+```
+
 ## Getting Started with the Diagram Editor
 
 See the [Getting Started guide](./packages/open-workflow-diagram-editor/README.md#getting-started) for installation and usage instructions for the Open Workflow Diagram Editor React component.
@@ -144,7 +156,7 @@ The main visual diagram editor component built with:
 - **TypeScript** (strict mode)
 - **React**
 - **[@xyflow/react](https://reactflow.dev/)** for diagram rendering (isolated in `src/react-flow/`)
-- **[@openworkflowspec/sdk](https://github.com/open-workflow-specification/sdk-typescript)** (isolated in `src/core/`)
+- **[@scaleway/data-orchestrator-sdk-typescript](https://github.com/scaleway/data-orchestrator-sdk-typescript)** (isolated in `src/core/`)
 - **[shadcn/ui](https://ui.shadcn.com/)** for UI primitives (with `dec:` Tailwind prefix)
 - **[Storybook](https://storybook.js.org/)** for component development
 - **[Vitest](https://vitest.dev/)** and **[Playwright](https://playwright.dev/)** for testing
@@ -159,7 +171,7 @@ Internationalization utilities used by the diagram editor.
 - **UI Framework**: [React](https://react.dev/)
 - **Diagram Library**: [@xyflow/react](https://reactflow.dev/) (React Flow)
 - **Auto Layout**: [ELK.js](https://eclipse.dev/elk/)
-- **Workflow SDK**: [@openworkflowspec/sdk](https://github.com/open-workflow-specification/sdk-typescript)
+- **Workflow SDK**: [@scaleway/data-orchestrator-sdk-typescript](https://github.com/scaleway/data-orchestrator-sdk-typescript)
 - **UI Components**: [shadcn/ui](https://ui.shadcn.com/) + [Radix UI](https://www.radix-ui.com/)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/)
 - **Testing**: [Vitest](https://vitest.dev/), [Playwright](https://playwright.dev/)

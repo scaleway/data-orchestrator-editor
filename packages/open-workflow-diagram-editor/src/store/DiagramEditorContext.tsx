@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import * as React from "react";
 import type * as RF from "@xyflow/react";
 import type { ContentFormat, SdkError } from "../core";

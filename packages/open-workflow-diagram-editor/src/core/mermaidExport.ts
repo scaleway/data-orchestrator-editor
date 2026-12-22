@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import { convertToMermaidCode } from "@openworkflowspec/sdk";
-import type { Specification } from "@openworkflowspec/sdk";
+import { convertToMermaidCode } from "@scaleway/data-orchestrator-sdk-typescript";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 
 /**
  * Converts a workflow model to Mermaid diagram code

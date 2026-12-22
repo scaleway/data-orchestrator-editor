@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { workflowSchema } from "@openworkflowspec/sdk";
+import { workflowSchema } from "@scaleway/data-orchestrator-sdk-typescript";
 import {
   COMMON_FIELDS_PATH,
   CUSTOM_FIELDS_KEY,
@@ -397,7 +397,7 @@ describe("schemaToFormFields string-only alternatives", () => {
       ".endpoint.uri",
       "Uri",
       "URI / Expression",
-      ["The endpoint's URI.", "The literal endpoint's URI.", "An expression based endpoint's URI."],
+      ["The endpoint URI.", "The literal endpoint URI.", "An expression based endpoint URI."],
     ],
     [
       "emit",
@@ -1484,6 +1484,7 @@ describe("schemaToFormFields run task", () => {
   it("offers one variant per process type", () => {
     expect(run.path).toBe("run");
     expect(run.variants.map((v) => v.label)).toEqual([
+      "Run Serverless Container",
       "Run Container",
       "Run Script",
       "Run Shell",
@@ -1493,7 +1494,7 @@ describe("schemaToFormFields run task", () => {
 
   // `await` and `return` sit beside the process key in `properties` while the
   // process types are a `oneOf`, so every variant must carry both.
-  it.each(["Run Container", "Run Script", "Run Shell", "Run Workflow"])(
+  it.each(["Run Serverless Container", "Run Container", "Run Script", "Run Shell", "Run Workflow"])(
     "leads %s with the keys every process type shares",
     (label) => {
       expect(
@@ -1604,7 +1605,13 @@ describe("schemaToFormFields presence keys", () => {
     [
       "run",
       "run",
-      ["Run Container→container", "Run Script→script", "Run Shell→shell", "Run Workflow→workflow"],
+      [
+        "Run Serverless Container→serverless_container",
+        "Run Container→container",
+        "Run Script→script",
+        "Run Shell→shell",
+        "Run Workflow→workflow",
+      ],
     ],
     ["run", "run.script", ["Inline Script→-", "External Script→source"]],
     [

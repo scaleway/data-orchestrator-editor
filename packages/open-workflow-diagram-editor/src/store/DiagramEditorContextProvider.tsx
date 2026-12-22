@@ -24,7 +24,7 @@ import {
   serializeWorkflow,
   validateWorkflow,
 } from "../core";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import type {
   DiagramEditorProps,
   DiagramEditorRef,

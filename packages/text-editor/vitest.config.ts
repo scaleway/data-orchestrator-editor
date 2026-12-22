@@ -57,7 +57,7 @@ export default defineConfig({
             "@volar/monaco/worker",
             "monaco-editor/editor/editor.worker.js",
             "vscode-uri",
-            "@openworkflowspec/language-service > @openworkflowspec/sdk",
+            "@openworkflowspec/language-service > @scaleway/data-orchestrator-sdk-typescript",
             "@openworkflowspec/language-service > @volar/language-service",
             "@openworkflowspec/language-service > volar-service-json",
             "@openworkflowspec/language-service > volar-service-yaml",

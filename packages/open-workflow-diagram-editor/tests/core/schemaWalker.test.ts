@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { GraphNodeType } from "@openworkflowspec/sdk";
+import { GraphNodeType } from "@scaleway/data-orchestrator-sdk-typescript";
 import {
   CALL_CONTAINER_NODE_TYPE,
   CATCH_CONTAINER_NODE_TYPE,

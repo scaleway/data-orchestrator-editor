@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { GraphNodeType } from "@openworkflowspec/sdk";
+import { GraphNodeType } from "@scaleway/data-orchestrator-sdk-typescript";
 
 /* The key that gives a task its type — the twelve task keywords the DSL defines.
  *

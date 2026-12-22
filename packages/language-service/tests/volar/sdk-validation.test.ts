@@ -21,7 +21,11 @@ import {
   createSdkValidationPlugin,
   createYamlLanguageServicePlugins,
 } from "../../src/index";
-import { Classes, SchemaValidationError, validate } from "@openworkflowspec/sdk";
+import {
+  Classes,
+  SchemaValidationError,
+  validate,
+} from "@scaleway/data-orchestrator-sdk-typescript";
 import { parse, stringify } from "yaml";
 import { CANCELLATION_TOKEN, MINIMAL_CONTEXT, getDiagnosticMessages } from "../testUtils";
 

@@ -15,7 +15,7 @@
  */
 
 import type * as RF from "@xyflow/react";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { parseWorkflow } from "../../src/core";
 import { buildDiagramElements } from "../../src/react-flow/diagram/diagramBuilder";
 import type { BaseNodeData } from "../../src/react-flow/nodes/Nodes";

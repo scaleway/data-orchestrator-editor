@@ -17,15 +17,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ajvError } from "../test-utils/validation-helpers";
 import type { ErrorObject } from "ajv/dist/2020";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { validateWorkflow } from "../../src/core";
 import type { SdkError, ValidationError } from "../../src/core";
 import { validateTaskData } from "../../src/core/schemaValidator";
 
 const { sdkValidate } = vi.hoisted(() => ({ sdkValidate: vi.fn() }));
 
-vi.mock("@openworkflowspec/sdk", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@openworkflowspec/sdk")>();
+vi.mock("@scaleway/data-orchestrator-sdk-typescript", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@scaleway/data-orchestrator-sdk-typescript")>();
   return { ...actual, validate: sdkValidate };
 });
 

@@ -25,7 +25,7 @@ import { downloadFile } from "@/lib/download";
 import { exportDiagramAsPng } from "@/lib/exportPng";
 import { sanitizeFilename } from "@/lib/utils";
 import { useDiagramEditorContext } from "@/store/DiagramEditorContext";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 
 export function WorkflowActions({ model }: { model: Specification.Workflow }): React.JSX.Element {
   const { t } = useI18n();

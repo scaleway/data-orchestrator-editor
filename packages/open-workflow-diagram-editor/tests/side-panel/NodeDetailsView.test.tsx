@@ -21,7 +21,7 @@ import userEvent from "@testing-library/user-event";
 import { ReactFlowProvider } from "@xyflow/react";
 import { I18nProvider } from "@openworkflowspec/i18n";
 import type * as RF from "@xyflow/react";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { NodeDetailsView } from "../../src/side-panel/NodeDetailsView";
 import { useTaskValidation } from "../../src/side-panel/forms/validation";
 import type { BaseNodeData } from "../../src/react-flow/nodes/Nodes";

@@ -40,7 +40,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@openworkflowspec/sdk": "catalog:",
+    "@scaleway/data-orchestrator-sdk-typescript": "catalog:",
     "@volar/language-service": "catalog:",
     "volar-service-json": "catalog:",
     "volar-service-yaml": "catalog:",

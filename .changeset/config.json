@@ -1,5 +1,5 @@
 {
-  "changelog": ["@changesets/changelog-github", { "repo": "open-workflow-specification/editor" }],
+  "changelog": ["@changesets/changelog-github", { "repo": "scaleway/data-orchestrator-editor" }],
   "commit": false,
   "fixed": [["@openworkflowspec/*"]],
   "access": "public",
