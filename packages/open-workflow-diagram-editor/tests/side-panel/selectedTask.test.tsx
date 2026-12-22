@@ -20,7 +20,7 @@ import { renderHook } from "@testing-library/react";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type * as RF from "@xyflow/react";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { parseWorkflow } from "../../src/core";
 import { findTask } from "../../src/core/workflowEditing";
 import { buildDiagramElements } from "../../src/react-flow/diagram/diagramBuilder";

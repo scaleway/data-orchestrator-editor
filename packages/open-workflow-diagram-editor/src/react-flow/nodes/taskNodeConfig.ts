@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { GraphNodeType } from "@openworkflowspec/sdk";
+import { GraphNodeType } from "@scaleway/data-orchestrator-sdk-typescript";
 import {
   AlertTriangle,
   ArrowRightLeft,

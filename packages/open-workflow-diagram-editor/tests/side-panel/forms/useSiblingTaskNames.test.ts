@@ -16,7 +16,7 @@
 
 import { describe, expect, it } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { Classes, type Specification } from "@openworkflowspec/sdk";
+import { Classes, type Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { useSiblingTaskNames } from "../../../src/side-panel/forms/useSiblingTaskNames";
 import { buildFlatGraph } from "../../../src/core/workflowSdk";
 import {

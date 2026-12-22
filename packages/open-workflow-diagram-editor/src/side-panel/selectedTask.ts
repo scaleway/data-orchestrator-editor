@@ -16,7 +16,7 @@
 
 import * as React from "react";
 import type * as RF from "@xyflow/react";
-import { GraphNodeType } from "@openworkflowspec/sdk";
+import { GraphNodeType } from "@scaleway/data-orchestrator-sdk-typescript";
 import type { BaseNodeData } from "@/react-flow/nodes/Nodes";
 import { CATCH_CONTAINER_NODE_TYPE } from "@/core/schemaWalker";
 import { findTask } from "@/core/workflowEditing";

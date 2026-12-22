@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { workflowSchema, type Specification } from "@openworkflowspec/sdk";
+import { workflowSchema, type Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { isObjectNotArray } from "./utils";
 
 // Keys shared by all run process types (await, return)

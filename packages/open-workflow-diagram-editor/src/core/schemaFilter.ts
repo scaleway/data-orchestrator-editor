@@ -15,7 +15,7 @@
  */
 
 import { merge } from "allof-merge";
-import { workflowSchema } from "@openworkflowspec/sdk";
+import { workflowSchema } from "@scaleway/data-orchestrator-sdk-typescript";
 import { isObjectNotArray } from "./utils";
 
 /* A fully dereferenced, self-contained JSON schema object.

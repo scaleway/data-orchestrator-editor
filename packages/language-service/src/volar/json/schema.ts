@@ -16,7 +16,7 @@
 
 import type { LanguageServicePlugin } from "@volar/language-service";
 import { create } from "volar-service-json";
-import { workflowSchema } from "@openworkflowspec/sdk";
+import { workflowSchema } from "@scaleway/data-orchestrator-sdk-typescript";
 import { withTaskTypesFirst } from "../completions/task-types-first";
 
 const DEFAULT_SCHEMA_URI = "urn:open-workflow-specification:workflow-schema";

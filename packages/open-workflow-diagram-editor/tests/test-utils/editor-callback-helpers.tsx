@@ -17,7 +17,7 @@
 import * as React from "react";
 import { act, screen } from "@testing-library/react";
 import { vi } from "vitest";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { useDiagramEditorContext } from "../../src/store/DiagramEditorContext";
 
 export const RENAMED_BY_EDIT = "edited-in-editor";

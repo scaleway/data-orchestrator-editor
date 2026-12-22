@@ -36,7 +36,7 @@ import { describe, it, expect, vi } from "vitest";
 import * as React from "react";
 import { act, render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { EditFormFooter } from "../../src/side-panel/EditFormFooter";
 import { TaskForm } from "../../src/side-panel/forms/TaskForm";
 import { MANAGING_GITHUB_ISSUES_WORKFLOW } from "../fixtures/workflows";

@@ -16,7 +16,7 @@
 
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { Classes } from "@openworkflowspec/sdk";
+import { Classes } from "@scaleway/data-orchestrator-sdk-typescript";
 import {
   INITIAL_WORKFLOW_HISTORY_STATE,
   useWorkflowHistory,

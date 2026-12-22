@@ -17,7 +17,7 @@
 import type { LanguageServiceContext, LanguageServicePlugin } from "@volar/language-service";
 import { resolveReference } from "volar-service-json";
 import { create } from "volar-service-yaml";
-import { workflowSchema } from "@openworkflowspec/sdk";
+import { workflowSchema } from "@scaleway/data-orchestrator-sdk-typescript";
 import { URI } from "vscode-uri";
 import { withNoBlankLines } from "../completions/no-blank-lines";
 import { withRequiredFieldsFirst } from "../completions/required-fields";

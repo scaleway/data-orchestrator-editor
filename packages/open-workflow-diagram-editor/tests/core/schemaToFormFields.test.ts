@@ -15,7 +15,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { workflowSchema } from "@openworkflowspec/sdk";
+import { workflowSchema } from "@scaleway/data-orchestrator-sdk-typescript";
 import {
   COMMON_FIELDS_PATH,
   CUSTOM_FIELDS_KEY,

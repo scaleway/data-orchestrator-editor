@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { describe, expect, it } from "vitest";
 import { getCallSubType, getListenSubType, getRunSubType } from "../../src/core";
 

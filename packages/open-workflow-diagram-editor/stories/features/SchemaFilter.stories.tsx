@@ -327,7 +327,7 @@ const endpointSchema = getSchemaForDefinition("endpoint");
 
 ## How it works
 
-1. **Import** — the workflow schema is imported from the \`@openworkflowspec/sdk\`
+1. **Import** — the workflow schema is imported from the \`@scaleway/data-orchestrator-sdk-typescript\`
    package as a static ES module at build time — no file I/O at runtime.
 
 2. **Merge** — on the first call, \`allof-merge\` runs a single pass over the

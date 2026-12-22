@@ -14,7 +14,12 @@
  * limitations under the License.
  */
 
-import { FlatGraph, FlatGraphNode, GraphNodeType, Specification } from "@openworkflowspec/sdk";
+import {
+  FlatGraph,
+  FlatGraphNode,
+  GraphNodeType,
+  Specification,
+} from "@scaleway/data-orchestrator-sdk-typescript";
 
 export function getNodesByType(graph: FlatGraph, type: GraphNodeType): FlatGraphNode[] {
   return graph.nodes.filter((node) => node.type === type);

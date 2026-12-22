@@ -16,7 +16,7 @@
 
 import * as React from "react";
 import { useI18n } from "@openworkflowspec/i18n";
-import { GraphNodeType } from "@openworkflowspec/sdk";
+import { GraphNodeType } from "@scaleway/data-orchestrator-sdk-typescript";
 import { getTaskTypeKey } from "../../../core/taskTypes";
 import { isObjectNotArray } from "../../../core/utils";
 import { readTaskEntry } from "../../../core/workflowEditing";

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { Classes, type Specification } from "@openworkflowspec/sdk";
+import { Classes, type Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { isObjectNotArray } from "./utils";
 
 type TaskEntry = Record<string, Specification.Task>;

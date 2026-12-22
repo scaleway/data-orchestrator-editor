@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import { GraphNodeType, workflowSchema } from "@openworkflowspec/sdk";
+import { GraphNodeType, workflowSchema } from "@scaleway/data-orchestrator-sdk-typescript";
 import { getSchemaForDefinition, getTaskBaseKeys } from "./schemaFilter";
 import {
   schemaToFormFields,

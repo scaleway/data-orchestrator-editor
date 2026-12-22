@@ -15,7 +15,7 @@
  */
 
 import { load } from "js-yaml";
-import * as sdk from "@openworkflowspec/sdk";
+import * as sdk from "@scaleway/data-orchestrator-sdk-typescript";
 import type { ErrorObject } from "ajv/dist/2020";
 import { fixNodesConnections } from "./graph";
 import { isObjectNotArray, isSafeKey } from "./utils";

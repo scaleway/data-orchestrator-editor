@@ -15,7 +15,7 @@
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
-import { Classes, type Specification } from "@openworkflowspec/sdk";
+import { Classes, type Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import {
   addTask,
   deleteTask,

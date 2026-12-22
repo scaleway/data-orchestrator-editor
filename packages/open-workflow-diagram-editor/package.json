@@ -45,7 +45,7 @@
     "@base-ui/react": "catalog:",
     "@openworkflowspec/core": "workspace:*",
     "@openworkflowspec/i18n": "workspace:*",
-    "@openworkflowspec/sdk": "catalog:",
+    "@scaleway/data-orchestrator-sdk-typescript": "catalog:",
     "@xyflow/react": "catalog:",
     "ajv": "catalog:",
     "ajv-formats": "catalog:",

@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { Specification } from "@openworkflowspec/sdk";
+import type { Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 import { getSiblingTaskNames } from "../../core/workflowEditing";
 
 /**

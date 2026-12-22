@@ -47,6 +47,4 @@ variables:
   before_script:
     - corepack enable
     - corepack prepare pnpm@10.32.0 --activate
-    # GITLAB_NPM_TOKEN is used when set; otherwise fall back to the job token.
-    - export GITLAB_NPM_TOKEN="${GITLAB_NPM_TOKEN:-$CI_JOB_TOKEN}"
     - pnpm config set store-dir "$PNPM_STORE_DIR"

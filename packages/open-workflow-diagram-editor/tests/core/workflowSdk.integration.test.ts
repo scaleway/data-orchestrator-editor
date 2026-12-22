@@ -33,7 +33,7 @@ import {
   WORKFLOW_WITH_METADATA_JSON,
   UNTYPED_TASK_WORKFLOW_YAML,
 } from "../fixtures/workflows";
-import { Classes, Specification } from "@openworkflowspec/sdk";
+import { Classes, Specification } from "@scaleway/data-orchestrator-sdk-typescript";
 
 describe("parseWorkflow", () => {
   it.each([
