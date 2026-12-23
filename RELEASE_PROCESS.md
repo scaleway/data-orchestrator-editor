@@ -51,15 +51,25 @@ Releases are GitHub Releases only. Nothing is published to the public npm regist
    - Verifies that the tag matches the root `package.json` version (`pnpm release:preflight`)
    - Runs `pnpm dependencies:check`
    - Builds and tests the workspace (`build:prod`, including Playwright e2e tests)
-   - Creates the GitHub release with auto-generated notes
+   - Packs the diagram editor into a self-contained npm tarball (`pnpm release:pack`, see `scripts/pack-release-tarball.mjs`) published as `@scaleway/data-orchestrator-editor@<version>`, and generates `SHA256SUMS`
+   - Creates the GitHub release with auto-generated notes (or uploads the assets to it if the release already exists) and attaches the tarball and checksums as release assets.
+
+   Consumers depend on the release asset URL directly and import the package under its Scaleway name:
+
+   ```json
+   "@scaleway/data-orchestrator-editor": "https://github.com/scaleway/data-orchestrator-editor/releases/download/v<version>/scaleway-data-orchestrator-editor-<version>.tgz"
+   ```
+
+   ```ts
+   import { DiagramEditor } from "@scaleway/data-orchestrator-editor";
+   import "@scaleway/data-orchestrator-editor/styles.css";
+   ```
 
 3. Review the release notes on the [releases page](https://github.com/scaleway/data-orchestrator-editor/releases) and adjust them if needed.
 
 ## 3. Retrying a failed release
 
-Delete the draft/failed GitHub release if one was created, fix the issue, and re-run the workflow from the Actions tab (`workflow_dispatch`) with the same tag.
-
-The workflow refuses to overwrite an existing release and requires the tag to already exist (`--verify-tag`).
+Fix the issue and re-run the workflow from the Actions tab (`workflow_dispatch`) with the same tag. If the release already exists, the workflow re-uploads the tarball and checksums to it (`gh release upload --clobber`); otherwise it creates the release and requires the tag to already exist (`--verify-tag`).
 
 ---
 

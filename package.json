@@ -17,6 +17,7 @@
     "dependencies:check": "syncpack lint",
     "dependencies:fix": "syncpack fix",
     "release:preflight": "node scripts/release-preflight.mjs",
+    "release:pack": "node scripts/pack-release-tarball.mjs",
     "format": "oxfmt --config .oxfmtrc.json",
     "format:check": "oxfmt --config .oxfmtrc.json --check",
     "build:prod": "pnpm -r --stream --if-present build:prod",
