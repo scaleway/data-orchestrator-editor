@@ -41,6 +41,12 @@ Releases are GitHub Releases only. Nothing is published to the public npm regist
    git push origin v0.1.0
    ```
 
+   > [!WARNING]
+   > Push **only** the release tag (`git push origin v0.1.0`). Do not use `git push --tags`:
+   > GitHub does not emit push events when more than three tags are pushed at once, so the
+   > release workflow would not be triggered at all. If several tags need to be pushed,
+   > push them one by one.
+
 2. The `GitHub release` workflow (`.github/workflows/release.yml`):
    - Verifies that the tag matches the root `package.json` version (`pnpm release:preflight`)
    - Runs `pnpm dependencies:check`
