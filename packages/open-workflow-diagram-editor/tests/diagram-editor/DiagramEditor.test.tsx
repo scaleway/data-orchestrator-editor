@@ -66,6 +66,14 @@ describe("DiagramEditor Component", () => {
     },
   );
 
+  it("falls back to a supported locale when the requested one has no dictionary", () => {
+    render(<DiagramEditor content={UNPARSEABLE_CONTENT} locale="fr" isReadOnly={isReadOnly} />);
+
+    expect(screen.getByText(t("workflowError.parsing.title"))).toBeInTheDocument();
+    expect(screen.queryByText("workflowError.parsing.title")).not.toBeInTheDocument();
+    expect(screen.getByTestId("dec-root")).toHaveAttribute("lang", "fr");
+  });
+
   it("transitions from the empty state to the diagram when workflow content is added", async () => {
     const { container, rerender } = render(
       <DiagramEditor content="" locale={locale} isReadOnly={isReadOnly} />,

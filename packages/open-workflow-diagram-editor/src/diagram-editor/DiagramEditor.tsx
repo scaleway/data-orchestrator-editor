@@ -117,7 +117,8 @@ export type DiagramEditorProps = {
   isReadOnly: boolean;
   /**
    * BCP 47 locale tag. Controls the language used for aria-labels and any
-   * localised text inside the editor.
+   * localised text inside the editor. Falls back to a supported locale when
+   * no dictionary matches the requested tag.
    */
   locale: string;
   /**
@@ -249,6 +250,9 @@ export const DiagramEditor = React.forwardRef<DiagramEditorRef, DiagramEditorPro
       const supportedLocales = Object.keys(dictionaries);
       return props.locale ?? detectLocale(supportedLocales);
     }, [props.locale]);
+    const dictionaryLocale = Object.hasOwn(dictionaries, locale)
+      ? locale
+      : detectLocale(Object.keys(dictionaries));
     const colorMode: ColorMode = props.colorMode ?? "system";
     const resolvedColorMode = useResolvedColorMode(colorMode);
 
@@ -258,7 +262,7 @@ export const DiagramEditor = React.forwardRef<DiagramEditorRef, DiagramEditorPro
         lang={locale}
         data-testid={"dec-root"}
       >
-        <I18nProvider locale={locale} dictionaries={dictionaries}>
+        <I18nProvider locale={dictionaryLocale} dictionaries={dictionaries}>
           <DiagramEditorBody
             diagramDivRef={diagramDivRef}
             resolvedColorMode={resolvedColorMode}
