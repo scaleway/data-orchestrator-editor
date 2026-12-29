@@ -897,6 +897,82 @@ export type MoveTaskResult = {
 };
 
 /**
+ * Why a move is refused before any mutation happens. `moveTask` turns these into throws and
+ * {@link checkMoveTask} returns them as structured results, so the two can never drift apart.
+ */
+export type MoveTaskRefusalReason =
+  | "task-not-found"
+  | "parent-not-found"
+  | "inside-moved-subtree"
+  | "name-conflict";
+
+/** Internal refusal payload: the machine-readable reason plus the message `moveTask` throws. */
+type MoveTaskRefusal = {
+  reason: MoveTaskRefusalReason;
+  message: string;
+};
+
+/**
+ * Runs every pre-mutation guard of a move against the source workflow, returning the first
+ * refusal or `null` when the move is structurally legal. Resolution failures are converted
+ * into typed refusals so {@link checkMoveTask} can report them without throwing.
+ *
+ * The resolution runs on the source instance on purpose: guards must never depend on draft
+ * state, and both helpers used here only read.
+ *
+ * @param workflow - Source workflow the move would start from.
+ * @param taskId - Non-indexed editor task id that identifies the task to move.
+ * @param targetParentId - Non-indexed editor id of the destination task list.
+ * @returns The first refusal encountered, or `null` when the move may proceed.
+ */
+function resolveMoveTaskRefusal(
+  workflow: Specification.Workflow,
+  taskId: string,
+  targetParentId: string,
+): MoveTaskRefusal | null {
+  // A destination inside the moved task's own subtree would make the task its own
+  // ancestor; any such parent id necessarily starts with the moved task's id.
+  if (targetParentId === taskId || targetParentId.startsWith(`${taskId}/`)) {
+    return {
+      reason: "inside-moved-subtree",
+      message: `Invalid move: "${taskId}" cannot be moved into its own subtree`,
+    };
+  }
+
+  let taskEntry: TaskEntry;
+  let taskName: string;
+  try {
+    ({ taskEntry, taskName } = resolveTaskMutationTarget(workflow, taskId));
+  } catch {
+    // resolveTaskMutationTarget has a single failure mode: the id resolves to nothing.
+    return { reason: "task-not-found", message: `Task not found: ${taskId}` };
+  }
+
+  let destination: Specification.TaskList;
+  try {
+    destination = resolveParentTaskList(workflow, targetParentId);
+  } catch {
+    // resolveParentTaskList only throws through throwInvalidParent.
+    return { reason: "parent-not-found", message: `Invalid parent: ${targetParentId}` };
+  }
+
+  // A name can exist at most once per list, so moving within the same list can never
+  // conflict — the only entry holding the name is the one being moved. Any other holder
+  // of the name in the destination is a true conflict.
+  const hasNameConflict = destination.some(
+    (entry) => entry !== taskEntry && Object.hasOwn(entry, taskName),
+  );
+  if (hasNameConflict) {
+    return {
+      reason: "name-conflict",
+      message: `Name conflict: "${taskName}" already exists in "${targetParentId}"`,
+    };
+  }
+
+  return null;
+}
+
+/**
  * Creates a copied workflow draft and moves the resolved named task entry into another
  * (or the same) task list.
  *
@@ -935,25 +1011,14 @@ export function moveTask(
   targetParentId: string,
   position: MoveTaskPosition = "end",
 ): MoveTaskResult {
-  // A destination inside the moved task's own subtree would make the task its own
-  // ancestor; any such parent id necessarily starts with the moved task's id.
-  if (targetParentId === taskId || targetParentId.startsWith(`${taskId}/`)) {
-    throw new Error(`Invalid move: "${taskId}" cannot be moved into its own subtree`);
+  const refusal = resolveMoveTaskRefusal(workflow, taskId, targetParentId);
+  if (refusal !== null) {
+    throw new Error(refusal.message);
   }
 
   const workflowDraft = createWorkflowDraft(workflow);
   const { container, taskEntry, taskName } = resolveTaskMutationTarget(workflowDraft, taskId);
   const destination = resolveParentTaskList(workflowDraft, targetParentId);
-
-  // A name can exist at most once per list, so moving within the same list can never
-  // conflict — the only entry holding the name is the one being moved. Any other holder
-  // of the name in the destination is a true conflict.
-  const hasNameConflict = destination.some(
-    (entry) => entry !== taskEntry && Object.hasOwn(entry, taskName),
-  );
-  if (hasNameConflict) {
-    throw new Error(`Name conflict: "${taskName}" already exists in "${targetParentId}"`);
-  }
 
   const sameScope = destination === container;
   const sourceIndex = container.indexOf(taskEntry);
@@ -981,4 +1046,36 @@ export function moveTask(
   destination.splice(insertIndex, 0, taskEntry);
 
   return { workflow: workflowDraft, warnings };
+}
+
+/**
+ * Outcome of {@link checkMoveTask}: either the move is structurally legal, or it is refused
+ * for one of the guard reasons.
+ */
+export type MoveTaskCheck = { allowed: true } | { allowed: false; reason: MoveTaskRefusalReason };
+
+/**
+ * Non-throwing companion of {@link moveTask}: runs the exact same pre-mutation guards and
+ * reports the outcome as a structured result.
+ *
+ * This powers drag-and-drop feedback: the diagram layer calls it during a drag to decide
+ * whether the hovered destination takes the task (allowed) or shows a forbidden cursor,
+ * without having to attempt the move and catch exceptions per pointer move.
+ *
+ * A `true` result is a precondition, not a promise that every `position` will be accepted:
+ * `moveTask` can still throw for position-specific errors (an `after` anchor that does not
+ * belong to the destination list, for instance).
+ *
+ * @param workflow - Workflow the move would start from; never mutated.
+ * @param taskId - Non-indexed editor task id that identifies the task to move.
+ * @param targetParentId - Non-indexed editor id of the destination task list.
+ * @returns `{ allowed: true }` when the move may proceed, otherwise the refusal reason.
+ */
+export function checkMoveTask(
+  workflow: Specification.Workflow,
+  taskId: string,
+  targetParentId: string,
+): MoveTaskCheck {
+  const refusal = resolveMoveTaskRefusal(workflow, taskId, targetParentId);
+  return refusal === null ? { allowed: true } : { allowed: false, reason: refusal.reason };
 }
