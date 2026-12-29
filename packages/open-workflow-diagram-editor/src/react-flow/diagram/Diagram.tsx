@@ -23,6 +23,7 @@ import "./Diagram.css";
 import { ResolvedColorMode } from "@openworkflowspec/core";
 import { ReactFlowEdgeTypes } from "../edges/Edges";
 import { useDiagramEditorContext } from "../../store/DiagramEditorContext";
+import { useStructuralNodeDrag } from "./useStructuralNodeDrag";
 import { buildDiagramElements } from "./diagramBuilder";
 import { applyAutoLayout } from "./autoLayout";
 import { SidePanelTrigger } from "@/side-panel/SidePanelTrigger";
@@ -71,6 +72,10 @@ export const Diagram = ({ divRef, colorMode = "light" }: DiagramProps) => {
   } = useDiagramEditorContext();
 
   const { requestNavigation } = useEditSession();
+
+  // Structural drag-and-drop: dragging a task node moves it in the model, never
+  // cosmetically. Disabled by the hook while read-only, stale, or with a dirty draft.
+  const structuralDrag = useStructuralNodeDrag();
 
   const [minimapVisible, setMinimapVisible] = React.useState(false);
   const [layoutError, setLayoutError] = React.useState<Error | null>(null);
@@ -296,7 +301,10 @@ export const Diagram = ({ divRef, colorMode = "light" }: DiagramProps) => {
           }}
           data-testid={"react-flow-canvas"}
           elevateEdgesOnSelect={false}
-          nodesDraggable={false}
+          nodesDraggable={structuralDrag.isNodeDragEnabled}
+          onNodeDragStart={structuralDrag.onNodeDragStart}
+          onNodeDrag={structuralDrag.onNodeDrag}
+          onNodeDragStop={structuralDrag.onNodeDragStop}
           nodesConnectable={false}
           // TEMPORARY until allowing deleting nodes
           deleteKeyCode={null}

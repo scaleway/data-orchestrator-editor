@@ -111,7 +111,11 @@ function buildReactFlowNode(
     height: size.height,
     width: size.width,
     position: { x: 0, y: 0 },
-    ...(isTerminal && { selectable: false, draggable: false }),
+    // Only task nodes carry a drag gesture (a structural move in the model, see
+    // useStructuralNodeDrag). Terminals, ports and container frames have no task
+    // reference and without this they would inherit the global `nodesDraggable`.
+    draggable: graphNode.taskReference !== undefined,
+    ...(isTerminal && { selectable: false }),
     ...(graphNode.parentId !== "root" && {
       parentId: graphNode.parentId,
       extent: "parent",
