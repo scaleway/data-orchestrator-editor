@@ -20,11 +20,16 @@ import {
   addTask,
   deleteTask,
   findTask,
+  moveTask,
   readTaskEntry,
   replaceTask,
   updateTask,
 } from "../../src/core/workflowEditing";
-import { MANAGING_GITHUB_ISSUES_WORKFLOW } from "../fixtures/workflows";
+import {
+  MANAGING_GITHUB_ISSUES_WORKFLOW,
+  NESTED_CONTAINERS_WORKFLOW,
+  NESTED_TASK_LISTS_WORKFLOW,
+} from "../fixtures/workflows";
 
 function makeWorkflow(data: object): Specification.Workflow {
   return new Classes.Workflow(data) as Specification.Workflow;
@@ -637,7 +642,7 @@ describe("addTask", () => {
     expect(closeIssueDo[4]).toEqual({ audit: { set: { audited: true } } });
   });
 
-  it("throws when parentId points to a fork/branches list (not a task-capable parent)", () => {
+  it("appends a new branch to a fork through its branches parent", () => {
     const wf = makeWorkflow({
       document: { dsl: "1.0.3", name: "test", version: "1.0.0", namespace: "default" },
       do: [
@@ -654,9 +659,43 @@ describe("addTask", () => {
       ],
     });
 
-    expect(() =>
-      addTask(wf, { branchC: { set: { variable: "c" } } }, "/do/parallelWork/fork/branches"),
-    ).toThrow("Invalid parent: /do/parallelWork/fork/branches");
+    const result = addTask(
+      wf,
+      { branchC: { set: { variable: "c" } } },
+      "/do/parallelWork/fork/branches",
+    );
+
+    const parallelWork = getTaskByName(result, "parallelWork") as {
+      fork: { branches: unknown[] };
+    };
+    const branchNames = parallelWork.fork.branches.map((entry) => Object.keys(entry as object)[0]);
+    expect(branchNames).toEqual(["branchA", "branchB", "branchC"]);
+  });
+
+  it.each([
+    // parentId resolves to a fork configuration object, not one of its task lists
+    ["/do/parallelWork/fork"],
+    // parentId resolves to a task's switch array — task items must never corrupt it
+    ["/do/decide/switch"],
+  ])("throws when parentId '%s' does not end at a task list property", (parentId) => {
+    const wf = makeWorkflow({
+      document: { dsl: "1.0.3", name: "test", version: "1.0.0", namespace: "default" },
+      do: [
+        { parallelWork: { fork: { branches: [{ branchA: { set: { variable: "a" } } }] } } },
+        {
+          decide: {
+            switch: [
+              // oxlint-disable-next-line unicorn/no-thenable
+              { go: { when: "$go", then: "end" } },
+            ],
+          },
+        },
+      ],
+    });
+
+    expect(() => addTask(wf, { newTask: { set: { x: 1 } } }, parentId)).toThrow(
+      `Invalid parent: ${parentId}`,
+    );
   });
 
   it("inserts a task after 'initialize' inside evaluateReview.do.closeIssue.do", () => {
@@ -825,5 +864,553 @@ describe("findTask", () => {
     ["a path through a non-object node", "/do/done/set/ok/x"],
   ])("returns undefined for %s", (_label, taskId) => {
     expect(findTask(workflow, taskId)).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// moveTask
+// ---------------------------------------------------------------------------
+
+describe("moveTask", () => {
+  let workflow: Specification.Workflow;
+
+  beforeEach(() => {
+    workflow = makeGithubIssuesWorkflow();
+  });
+
+  const taskListNames = (list: unknown[]): string[] =>
+    list.map((entry) => Object.keys(entry as object)[0]!);
+
+  const rootTaskNames = (wf: Specification.Workflow): string[] => taskListNames(wf.do ?? []);
+
+  const getNestedList = (wf: Specification.Workflow, taskName: string, key: string): unknown[] => {
+    const task = getTaskByName(wf, taskName) as unknown as Record<string, unknown>;
+    const list = task[key];
+    expect(Array.isArray(list)).toBe(true);
+    return list as unknown[];
+  };
+
+  // Root list order in the fixture:
+  // initialize, awaitForDevWork, evaluateDevWorkOutcome, awaitDetailsFromQA, reviewIssue,
+  // validateReview, evaluateReview, raiseUnsupportedActionError, raiseAssignedDevCannotBeReviewer.
+
+  // ── Same-scope reordering ──────────────────────────────────────────────────
+
+  it("returns a new workflow instance (immutability)", () => {
+    const result = moveTask(workflow, "/do/initialize", "/do", "end");
+
+    expect(result.workflow).not.toBe(workflow);
+  });
+
+  it("moves the first root task to the end of the root list", () => {
+    const result = moveTask(workflow, "/do/initialize", "/do", "end");
+
+    expect(rootTaskNames(result.workflow)).toEqual([
+      "awaitForDevWork",
+      "evaluateDevWorkOutcome",
+      "awaitDetailsFromQA",
+      "reviewIssue",
+      "validateReview",
+      "evaluateReview",
+      "raiseUnsupportedActionError",
+      "raiseAssignedDevCannotBeReviewer",
+      "initialize",
+    ]);
+  });
+
+  it("moves the last root task to the start of the root list", () => {
+    const result = moveTask(workflow, "/do/raiseAssignedDevCannotBeReviewer", "/do", "start");
+
+    expect(rootTaskNames(result.workflow)).toEqual([
+      "raiseAssignedDevCannotBeReviewer",
+      "initialize",
+      "awaitForDevWork",
+      "evaluateDevWorkOutcome",
+      "awaitDetailsFromQA",
+      "reviewIssue",
+      "validateReview",
+      "evaluateReview",
+      "raiseUnsupportedActionError",
+    ]);
+  });
+
+  it("reorders a task after a later sibling", () => {
+    const result = moveTask(workflow, "/do/awaitDetailsFromQA", "/do", {
+      after: "/do/validateReview",
+    });
+
+    expect(rootTaskNames(result.workflow)).toEqual([
+      "initialize",
+      "awaitForDevWork",
+      "evaluateDevWorkOutcome",
+      "reviewIssue",
+      "validateReview",
+      "awaitDetailsFromQA",
+      "evaluateReview",
+      "raiseUnsupportedActionError",
+      "raiseAssignedDevCannotBeReviewer",
+    ]);
+  });
+
+  it("reorders a task after an earlier sibling", () => {
+    const result = moveTask(workflow, "/do/evaluateReview", "/do", {
+      after: "/do/evaluateDevWorkOutcome",
+    });
+
+    expect(rootTaskNames(result.workflow)).toEqual([
+      "initialize",
+      "awaitForDevWork",
+      "evaluateDevWorkOutcome",
+      "evaluateReview",
+      "awaitDetailsFromQA",
+      "reviewIssue",
+      "validateReview",
+      "raiseUnsupportedActionError",
+      "raiseAssignedDevCannotBeReviewer",
+    ]);
+  });
+
+  it("returns the source instance when the task lands back on its current index (no-op)", () => {
+    const result = moveTask(workflow, "/do/evaluateDevWorkOutcome", "/do", {
+      after: "/do/awaitForDevWork",
+    });
+
+    expect(result.workflow).toBe(workflow);
+    expect(result.warnings).toEqual([]);
+  });
+
+  it("returns the source instance for a start move when the task is already first", () => {
+    const result = moveTask(workflow, "/do/initialize", "/do", "start");
+
+    expect(result.workflow).toBe(workflow);
+  });
+
+  it("returns the source instance when dropping a task right after itself", () => {
+    const result = moveTask(workflow, "/do/reviewIssue", "/do", { after: "/do/reviewIssue" });
+
+    expect(result.workflow).toBe(workflow);
+  });
+
+  it("does not mutate the original workflow on a real same-scope move", () => {
+    const original = JSON.stringify(workflow);
+
+    moveTask(workflow, "/do/initialize", "/do", "end");
+
+    expect(JSON.stringify(workflow)).toBe(original);
+  });
+
+  it("does not cut any reference on a same-scope move", () => {
+    const result = moveTask(workflow, "/do/reviewIssue", "/do", {
+      after: "/do/validateReview",
+    });
+
+    expect(result.warnings).toEqual([]);
+    const evaluateDevWorkOutcome = getTaskByName(result.workflow, "evaluateDevWorkOutcome");
+    expect(getSwitchCaseNames(evaluateDevWorkOutcome)).toEqual([
+      "review",
+      "requestDetails",
+      "default",
+    ]);
+  });
+
+  // ── Cross-scope moves ──────────────────────────────────────────────────────
+
+  it("moves a root task into a nested do list, keeping its name and body", () => {
+    const originalEntry = workflow.do?.find((entry) => "reviewIssue" in entry);
+
+    const result = moveTask(workflow, "/do/reviewIssue", "/do/awaitForDevWork/do", "end");
+
+    expect(result.warnings).toEqual([
+      { kind: "switch-case-pruned", ownerTaskName: "evaluateDevWorkOutcome", caseName: "review" },
+    ]);
+    expect(rootTaskNames(result.workflow)).not.toContain("reviewIssue");
+    const nestedList = getNestedList(result.workflow, "awaitForDevWork", "do");
+    expect(taskListNames(nestedList)).toEqual(["assign", "notify", "await", "reviewIssue"]);
+    expect(nestedList[3]).toEqual(originalEntry);
+  });
+
+  it("prunes sibling switch cases referencing the moved task and reports a warning", () => {
+    const result = moveTask(workflow, "/do/awaitDetailsFromQA", "/do/reviewIssue/do", "end");
+
+    // The sibling switch case that routed to the moved task is pruned, and the moved
+    // task's own `then: awaitForDevWork` pointed at a former sibling: it is cut too.
+    expect(result.warnings).toEqual([
+      {
+        kind: "switch-case-pruned",
+        ownerTaskName: "evaluateDevWorkOutcome",
+        caseName: "requestDetails",
+      },
+      { kind: "then-removed", ownerTaskName: "awaitDetailsFromQA" },
+    ]);
+    const evaluateDevWorkOutcome = getTaskByName(result.workflow, "evaluateDevWorkOutcome");
+    expect(getSwitchCaseNames(evaluateDevWorkOutcome)).toEqual(["review", "default"]);
+  });
+
+  it("removes a sibling task-level then referencing the moved task and reports a warning", () => {
+    const result = moveTask(workflow, "/do/evaluateDevWorkOutcome", "/do/reviewIssue/do", "end");
+
+    // awaitForDevWork.then === "evaluateDevWorkOutcome" is cut…
+    expect(result.warnings).toContainEqual({
+      kind: "then-removed",
+      ownerTaskName: "awaitForDevWork",
+    });
+    // …and the moved task's own switch cases all pointed at root siblings: they are pruned.
+    expect(result.warnings).toContainEqual({
+      kind: "switch-case-pruned",
+      ownerTaskName: "evaluateDevWorkOutcome",
+      caseName: "review",
+    });
+    expect(result.warnings).toHaveLength(4);
+
+    const awaitForDevWork = getTaskByName(result.workflow, "awaitForDevWork") as Record<
+      string,
+      unknown
+    >;
+    // eslint-disable-next-line unicorn/no-thenable -- `then` is an Open Workflow Spec field
+    expect("then" in awaitForDevWork).toBe(false);
+    const reviewIssueDo = getNestedList(result.workflow, "reviewIssue", "do");
+    const movedEntry = reviewIssueDo.find(
+      (e) => "evaluateDevWorkOutcome" in (e as object),
+    ) as Record<string, unknown>;
+    expect(getSwitchCaseNames(movedEntry["evaluateDevWorkOutcome"] as Specification.Task)).toEqual(
+      [],
+    );
+  });
+
+  it("keeps reserved flow directives on the moved task", () => {
+    const result = moveTask(workflow, "/do/raiseUnsupportedActionError", "/do/reviewIssue/do", {
+      after: "/do/reviewIssue/do/assign",
+    });
+
+    const reviewIssueDo = getNestedList(result.workflow, "reviewIssue", "do");
+    const movedEntry = reviewIssueDo.find(
+      (e) => "raiseUnsupportedActionError" in (e as object),
+    ) as Record<string, unknown>;
+    const moved = movedEntry["raiseUnsupportedActionError"] as Record<string, unknown>;
+    // eslint-disable-next-line unicorn/no-thenable -- `then` is an Open Workflow Spec field
+    expect(moved["then"]).toBe("end");
+    expect(result.warnings).toEqual([
+      { kind: "switch-case-pruned", ownerTaskName: "evaluateDevWorkOutcome", caseName: "default" },
+    ]);
+  });
+
+  it("leaves references in nested scopes untouched when moving a root task", () => {
+    const result = moveTask(workflow, "/do/reviewIssue", "/do/awaitForDevWork/do", "end");
+
+    // The inner 'evaluate' switch inside evaluateReview.do points at the inner 'closeIssue'
+    // task — a different scope that must not be affected by the root-level move.
+    const evaluateReviewDo = getNestedList(result.workflow, "evaluateReview", "do");
+    const evaluateEntry = evaluateReviewDo.find((e) => "evaluate" in (e as object)) as {
+      evaluate: { switch: Record<string, unknown>[] };
+    };
+    expect(getSwitchCaseNames(evaluateEntry.evaluate as unknown as Specification.Task)).toEqual([
+      "closeIssue",
+      "default",
+    ]);
+  });
+
+  it("does not mutate the original workflow when moving across scopes", () => {
+    const original = JSON.stringify(workflow);
+
+    moveTask(workflow, "/do/reviewIssue", "/do/awaitForDevWork/do", "end");
+
+    expect(JSON.stringify(workflow)).toBe(original);
+  });
+
+  it("moves a nested task out to the root list", () => {
+    const result = moveTask(workflow, "/do/awaitForDevWork/do/notify", "/do", {
+      after: "/do/evaluateDevWorkOutcome",
+    });
+
+    expect(result.warnings).toEqual([]);
+    expect(rootTaskNames(result.workflow)[3]).toBe("notify");
+    expect(taskListNames(getNestedList(result.workflow, "awaitForDevWork", "do"))).toEqual([
+      "assign",
+      "await",
+    ]);
+  });
+
+  it("moves a task between two different nested lists", () => {
+    const result = moveTask(
+      workflow,
+      "/do/evaluateReview/do/assign",
+      "/do/evaluateReview/do/closeIssue/do",
+      "end",
+    );
+
+    expect(result.warnings).toEqual([]);
+    expect(taskListNames(getNestedList(result.workflow, "evaluateReview", "do"))).toEqual([
+      "notify",
+      "await",
+      "evaluate",
+      "closeIssue",
+    ]);
+    const evaluateReviewDo = getNestedList(result.workflow, "evaluateReview", "do");
+    const closeIssueEntry = evaluateReviewDo.find((e) => "closeIssue" in (e as object)) as {
+      closeIssue: { do: unknown[] };
+    };
+    expect(taskListNames(closeIssueEntry.closeIssue.do)).toEqual([
+      "initialize",
+      "closeIssueOnGithub",
+      "setIssueInfo",
+      "notify",
+      "assign",
+    ]);
+  });
+
+  // ── Guards ─────────────────────────────────────────────────────────────────
+
+  it("throws when the task id cannot be resolved", () => {
+    expect(() => moveTask(workflow, "/do/missing", "/do")).toThrow("Task not found: /do/missing");
+  });
+
+  it("throws when the parent id cannot be resolved", () => {
+    expect(() => moveTask(workflow, "/do/initialize", "/do/missing/do")).toThrow(
+      "Invalid parent: /do/missing/do",
+    );
+  });
+
+  it("throws when the destination lies inside the moved task's own subtree", () => {
+    expect(() => moveTask(workflow, "/do/evaluateReview", "/do/evaluateReview/do")).toThrow(
+      'Invalid move: "/do/evaluateReview" cannot be moved into its own subtree',
+    );
+    expect(() =>
+      moveTask(workflow, "/do/evaluateReview", "/do/evaluateReview/do/closeIssue/do"),
+    ).toThrow(/own subtree/);
+  });
+
+  it("throws on a name conflict in the destination list", () => {
+    // 'initialize' exists both at the root and inside closeIssue.do
+    expect(() =>
+      moveTask(workflow, "/do/initialize", "/do/evaluateReview/do/closeIssue/do", "end"),
+    ).toThrow(
+      'Name conflict: "initialize" already exists in "/do/evaluateReview/do/closeIssue/do"',
+    );
+  });
+
+  it("throws on a name conflict with a nested destination", () => {
+    // 'notify' exists both in evaluateReview.do and in closeIssue.do
+    expect(() =>
+      moveTask(
+        workflow,
+        "/do/evaluateReview/do/notify",
+        "/do/evaluateReview/do/closeIssue/do",
+        "end",
+      ),
+    ).toThrow('Name conflict: "notify" already exists in "/do/evaluateReview/do/closeIssue/do"');
+  });
+
+  it.each([
+    // after sibling belongs to a nested scope while parentId is the root list
+    [
+      "/do",
+      "/do/awaitForDevWork/do/assign",
+      `afterTaskId "/do/awaitForDevWork/do/assign" does not belong to parent "/do"`,
+    ],
+    // after sibling cannot be found
+    ["/do", "/do/missing", "Task not found: /do/missing"],
+  ])(
+    "throws when the after sibling '%s' is invalid for parent '%s'",
+    (parentId, afterTaskId, expectedMessage) => {
+      expect(() => moveTask(workflow, "/do/initialize", parentId, { after: afterTaskId })).toThrow(
+        expectedMessage,
+      );
+    },
+  );
+});
+
+// ---------------------------------------------------------------------------
+// moveTask — containers and config-owned lists
+// ---------------------------------------------------------------------------
+
+describe("moveTask on containers", () => {
+  const makeContainersWorkflow = (): Specification.Workflow =>
+    makeWorkflow(NESTED_CONTAINERS_WORKFLOW);
+
+  const taskListNames = (list: unknown[]): string[] =>
+    list.map((entry) => Object.keys(entry as object)[0]!);
+
+  const rootTaskNames = (wf: Specification.Workflow): string[] => taskListNames(wf.do ?? []);
+
+  // Root list order in the fixture: forkTask, forTask, tryTask, doTask.
+
+  it("moves a container task with its whole subtree", () => {
+    const wf = makeContainersWorkflow();
+    const result = moveTask(wf, "/do/doTask", "/do", { after: "/do/forkTask" });
+
+    expect(result.warnings).toEqual([]);
+    expect(rootTaskNames(result.workflow)).toEqual(["forkTask", "doTask", "forTask", "tryTask"]);
+    const doTask = getTaskByName(result.workflow, "doTask") as unknown as Record<string, unknown>;
+    expect(taskListNames(doTask["do"] as unknown[])).toEqual(["storeProfile"]);
+  });
+
+  it("moves a task into a try block", () => {
+    const wf = makeContainersWorkflow();
+    const result = moveTask(wf, "/do/doTask/do/storeProfile", "/do/tryTask/try", "start");
+
+    expect(result.warnings).toEqual([]);
+    const tryTask = getTaskByName(result.workflow, "tryTask") as unknown as Record<string, unknown>;
+    expect(taskListNames(tryTask["try"] as unknown[])).toEqual([
+      "storeProfile",
+      "fetchPreferences",
+    ]);
+    const doTask = getTaskByName(result.workflow, "doTask") as unknown as Record<string, unknown>;
+    expect(taskListNames(doTask["do"] as unknown[])).toEqual([]);
+  });
+
+  it("moves a task into a catch block (catch.do)", () => {
+    const wf = makeContainersWorkflow();
+    const result = moveTask(wf, "/do/doTask/do/storeProfile", "/do/tryTask/catch/do", "end");
+
+    expect(result.warnings).toEqual([]);
+    const tryTask = getTaskByName(result.workflow, "tryTask") as unknown as Record<string, unknown>;
+    const catchBlock = tryTask["catch"] as Record<string, unknown>;
+    expect(taskListNames(catchBlock["do"] as unknown[])).toEqual(["setDefaults", "storeProfile"]);
+  });
+
+  it("moves a task into a for block (for.do)", () => {
+    const wf = makeContainersWorkflow();
+    const result = moveTask(wf, "/do/doTask/do/storeProfile", "/do/forTask/do", {
+      after: "/do/forTask/do/assignRole",
+    });
+
+    expect(result.warnings).toEqual([]);
+    const forTask = getTaskByName(result.workflow, "forTask") as unknown as Record<string, unknown>;
+    expect(taskListNames(forTask["do"] as unknown[])).toEqual(["assignRole", "storeProfile"]);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// moveTask — fork branches
+// ---------------------------------------------------------------------------
+
+describe("moveTask on fork branches", () => {
+  const makeForkBranchesWorkflow = (branchNames: string[], extraRootTasks = false) =>
+    makeWorkflow({
+      document: { dsl: "1.0.3", name: "fork-move", version: "1.0.0", namespace: "default" },
+      do: [
+        {
+          parallelWork: {
+            fork: {
+              branches: branchNames.map((name) => ({ [name]: { set: { value: name } } })),
+            },
+          },
+        },
+        ...(extraRootTasks ? [{ standalone: { set: { value: "s" } } }] : []),
+      ],
+    });
+
+  const branchesParent = "/do/parallelWork/fork/branches";
+
+  const branchNames = (wf: Specification.Workflow): string[] => {
+    const parallelWork = getTaskByName(wf, "parallelWork") as unknown as {
+      fork: { branches: unknown[] };
+    };
+    return parallelWork.fork.branches.map((entry) => Object.keys(entry as object)[0]!);
+  };
+
+  it("reorders branches within the same fork", () => {
+    const wf = makeForkBranchesWorkflow(["branchA", "branchB", "branchC"]);
+    const result = moveTask(wf, `${branchesParent}/branchC`, branchesParent, "start");
+
+    expect(result.warnings).toEqual([]);
+    expect(branchNames(result.workflow)).toEqual(["branchC", "branchA", "branchB"]);
+  });
+
+  it("reorders a branch after another branch", () => {
+    const wf = makeForkBranchesWorkflow(["branchA", "branchB", "branchC"]);
+    const result = moveTask(wf, `${branchesParent}/branchA`, branchesParent, {
+      after: `${branchesParent}/branchB`,
+    });
+
+    expect(branchNames(result.workflow)).toEqual(["branchB", "branchA", "branchC"]);
+  });
+
+  it("returns the source instance for a branch no-op", () => {
+    const wf = makeForkBranchesWorkflow(["branchA", "branchB", "branchC"]);
+    const result = moveTask(wf, `${branchesParent}/branchB`, branchesParent, {
+      after: `${branchesParent}/branchA`,
+    });
+
+    expect(result.workflow).toBe(wf);
+  });
+
+  it("moves a root task into a fork as a new concurrent branch", () => {
+    const wf = makeForkBranchesWorkflow(["branchA"], true);
+    const result = moveTask(wf, "/do/standalone", branchesParent, "end");
+
+    expect(result.warnings).toEqual([]);
+    expect(branchNames(result.workflow)).toEqual(["branchA", "standalone"]);
+    const remainingRoot = result.workflow.do?.map((entry) => Object.keys(entry as object)[0]!);
+    expect(remainingRoot).toEqual(["parallelWork"]);
+  });
+
+  it("throws when a moved branch name conflicts with an existing branch", () => {
+    const wf = makeWorkflow({
+      document: { dsl: "1.0.3", name: "fork-conflict", version: "1.0.0", namespace: "default" },
+      do: [
+        {
+          parallelWork: {
+            fork: {
+              branches: [
+                { branchA: { set: { value: "a" } } },
+                { branchB: { set: { value: "b" } } },
+              ],
+            },
+          },
+        },
+        { branchB: { set: { value: "root-b" } } },
+      ],
+    });
+
+    expect(() => moveTask(wf, "/do/branchB", branchesParent)).toThrow(
+      'Name conflict: "branchB" already exists in "/do/parallelWork/fork/branches"',
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// moveTask — config-owned nested lists (listen foreach, asyncapi subscription)
+// ---------------------------------------------------------------------------
+
+describe("moveTask on config-owned lists", () => {
+  const taskListNames = (list: unknown[]): string[] =>
+    list.map((entry) => Object.keys(entry as object)[0]!);
+
+  it("moves a task into a listen task's foreach.do", () => {
+    const wf = makeWorkflow(NESTED_TASK_LISTS_WORKFLOW);
+    const result = moveTask(wf, "/do/fetch", "/do/onReading/foreach/do", "end");
+
+    expect(result.warnings).toEqual([]);
+    const onReading = getTaskByName(result.workflow, "onReading") as unknown as Record<
+      string,
+      unknown
+    >;
+    const foreach = onReading["foreach"] as Record<string, unknown>;
+    expect(taskListNames(foreach["do"] as unknown[])).toEqual(["storeReading", "pause", "fetch"]);
+    const remainingRoot = result.workflow.do?.map((entry) => Object.keys(entry as object)[0]!);
+    expect(remainingRoot).toEqual(["onReading", "onMessage", "awaitReady"]);
+  });
+
+  it("moves a task into an asyncapi call's subscription foreach.do", () => {
+    const wf = makeWorkflow(NESTED_TASK_LISTS_WORKFLOW);
+    const destination = "/do/onMessage/with/subscription/foreach/do";
+    const result = moveTask(wf, "/do/fetch", destination, {
+      after: `${destination}/handleMessage`,
+    });
+
+    expect(result.warnings).toEqual([]);
+    const onMessage = getTaskByName(result.workflow, "onMessage") as unknown as Record<
+      string,
+      unknown
+    >;
+    const withBlock = onMessage["with"] as Record<string, unknown>;
+    const subscription = withBlock["subscription"] as Record<string, unknown>;
+    const foreach = subscription["foreach"] as Record<string, unknown>;
+    expect(taskListNames(foreach["do"] as unknown[])).toEqual([
+      "handleMessage",
+      "fetch",
+      "ackMessage",
+    ]);
   });
 });

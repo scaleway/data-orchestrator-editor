@@ -190,17 +190,26 @@ function setThenValue(value: Record<string, unknown>, nextTaskName: string): voi
 
 /**
  * Iterates over every valid switch branch object inside a task's `switch` array,
- * calling `callback` with the branch, its parent item index, and the raw switch array.
+ * calling `callback` with the branch, its case name, its parent item index, and the raw
+ * switch array.
  *
  * Each `SwitchItem` is a single-key object `{ [caseName]: SwitchCase }`.
  * Only items that are non-null objects are visited; malformed entries are skipped.
+ * Only the first key of an item is processed so itemIndex-to-switch-item mapping stays
+ * deterministic even if malformed input contains multiple keys.
  *
  * @param task - Task that may contain a `switch` array.
- * @param callback - Called once per valid branch with `(branch, itemIndex, switchArray)`.
+ * @param callback - Called once per valid branch with
+ *   `(branch, caseName, itemIndex, switchArray)`.
  */
 function forEachSwitchItem(
   task: Specification.Task,
-  callback: (branch: Record<string, unknown>, itemIndex: number, switchArray: unknown[]) => void,
+  callback: (
+    branch: Record<string, unknown>,
+    caseName: string,
+    itemIndex: number,
+    switchArray: unknown[],
+  ) => void,
 ): void {
   const taskRecord = task as Record<string, unknown>;
   const maybeSwitch = taskRecord.switch;
@@ -216,54 +225,240 @@ function forEachSwitchItem(
     }
 
     // Each SwitchItem is a single-key object { [caseName]: SwitchCase }.
-    // Only process the first branch to keep itemIndex-to-switch-item mapping deterministic
-    // even if malformed input contains multiple keys.
-    const [branch] = Object.values(item as Record<string, unknown>);
-    if (branch && typeof branch === "object") {
-      callback(branch as Record<string, unknown>, i, maybeSwitch);
+    const [caseName, branch] = Object.entries(item as Record<string, unknown>)[0] ?? [];
+    if (caseName !== undefined && branch && typeof branch === "object") {
+      callback(branch as Record<string, unknown>, caseName, i, maybeSwitch);
     }
   }
 }
 
 /**
- * Removes every switch case inside a task whose `then` value matches a deleted task name.
+ * Reserved `FlowDirective` keywords. Unlike task names, they are scope-independent
+ * and stay meaningful wherever a task moves, so they are never cut by a move.
+ */
+const RESERVED_FLOW_DIRECTIVES = new Set(["continue", "exit", "end"]);
+
+/** Whether a `FlowDirective` value is a reserved keyword rather than a same-scope task name. */
+function isReservedFlowDirective(value: string): boolean {
+  return RESERVED_FLOW_DIRECTIVES.has(value);
+}
+
+/**
+ * Removes every switch case whose `then` value matches the given task name, returning the
+ * removed case names.
  *
  * ## Why this is necessary
  *
  * A `SwitchCase.then` field is **required** and typed as `FlowDirective` — it must either be a
  * reserved keyword (`continue`, `exit`, `end`) or a valid task name in the same scope.  When a
- * referenced task is deleted its name ceases to exist in the scope, leaving any pointing `then`
+ * referenced task leaves the scope its name ceases to exist there, leaving any pointing `then`
  * as a dangling reference that would make the workflow invalid.
  *
- * Because a switch case exists only to route execution to a target, removing its target makes
+ * Because a switch case exists only to route execution to a target, losing its target makes
  * the whole case meaningless.  The safest automated recovery is therefore to drop the case
  * entirely.  Callers that need different semantics (e.g. reassigning the target) must do so
- * explicitly before calling `deleteTask`.
+ * explicitly before moving/deleting the task.
  *
- * The pruning is scope-local: only switch cases that live in sibling tasks of the deleted task
- * are affected.  Cases nested inside sub-tasks belong to a different scope and are left alone.
+ * The removal is scope-local: only switch cases of tasks passed to this helper are affected.
+ * Cases nested inside sub-tasks belong to a different scope and are left alone.
  *
- * @param task - Sibling task whose inline switch cases may reference the deleted name.
- * @param deletedTaskName - Name of the task that was just removed from the containing task list.
+ * @param task - Task whose inline switch cases may reference the moved name.
+ * @param movedTaskName - Name of the task that is leaving the containing task list.
+ * @returns The names of the switch cases that were removed, in list order.
  */
-function pruneSwitchCasesReferencingTask(task: Specification.Task, deletedTaskName: string): void {
+function removeSwitchCasesReferencing(task: Specification.Task, movedTaskName: string): string[] {
   // Collect indices to remove first, then splice in reverse to keep indices stable.
   const indicesToRemove: number[] = [];
+  const removedCaseNames: string[] = [];
 
-  forEachSwitchItem(task, (branch, itemIndex) => {
-    if (getThenValue(branch) === deletedTaskName) {
+  forEachSwitchItem(task, (branch, caseName, itemIndex) => {
+    if (getThenValue(branch) === movedTaskName) {
       indicesToRemove.push(itemIndex);
+      removedCaseNames.push(caseName);
     }
   });
 
   if (indicesToRemove.length === 0) {
-    return;
+    return [];
   }
 
   const switchArray = (task as Record<string, unknown>).switch as unknown[];
   for (const i of indicesToRemove.reverse()) {
     switchArray.splice(i, 1);
   }
+
+  return removedCaseNames;
+}
+
+/**
+ * Removes the moved task's own switch cases whose `then` targets a same-scope task (any
+ * non-reserved value), because such targets stay behind when the task moves to another scope.
+ * Reserved flow directives keep working from any scope and are kept.
+ *
+ * @param task - Task that is being moved to another scope.
+ * @returns The names of the switch cases that were removed, in list order.
+ */
+function removeSwitchCasesWithTaskNameTargets(task: Specification.Task): string[] {
+  const indicesToRemove: number[] = [];
+  const removedCaseNames: string[] = [];
+
+  forEachSwitchItem(task, (branch, caseName, itemIndex) => {
+    const thenValue = getThenValue(branch);
+    if (thenValue !== undefined && !isReservedFlowDirective(thenValue)) {
+      indicesToRemove.push(itemIndex);
+      removedCaseNames.push(caseName);
+    }
+  });
+
+  if (indicesToRemove.length === 0) {
+    return [];
+  }
+
+  const switchArray = (task as Record<string, unknown>).switch as unknown[];
+  for (const i of indicesToRemove.reverse()) {
+    switchArray.splice(i, 1);
+  }
+
+  return removedCaseNames;
+}
+
+/**
+ * Removes a task-level `then` when it targets the given task name.
+ *
+ * @param task - Task whose task-level `then` may reference the moved name.
+ * @param movedTaskName - Name of the task that is leaving the containing task list.
+ * @returns `true` when a `then` reference was removed.
+ */
+function removeTaskLevelThen(task: Specification.Task, movedTaskName: string): boolean {
+  const taskRecord = task as Record<string, unknown>;
+  if (getThenValue(taskRecord) !== movedTaskName) {
+    return false;
+  }
+  // eslint-disable-next-line unicorn/no-thenable -- `then` is an Open Workflow Spec field
+  delete taskRecord["then"];
+  return true;
+}
+
+/**
+ * Removes the moved task's own task-level `then` when it targets a same-scope task (any
+ * non-reserved value): the target stays behind when the task moves to another scope.
+ * Reserved flow directives keep working from any scope and are kept.
+ *
+ * @param task - Task that is being moved to another scope.
+ * @returns `true` when a `then` reference was removed.
+ */
+function removeOutgoingTaskLevelThen(task: Specification.Task): boolean {
+  const taskRecord = task as Record<string, unknown>;
+  const thenValue = getThenValue(taskRecord);
+  if (thenValue === undefined || isReservedFlowDirective(thenValue)) {
+    return false;
+  }
+  // eslint-disable-next-line unicorn/no-thenable -- `then` is an Open Workflow Spec field
+  delete taskRecord["then"];
+  return true;
+}
+
+/**
+ * Cuts every same-scope reference that a cross-scope move leaves dangling, both from the
+ * moved task's siblings (they lose their target) and from the moved task itself (its own
+ * targets stay behind in the old scope). Reserved flow directives are scope-independent
+ * and are never cut. Every cut is reported as a structured warning.
+ *
+ * @param container - Task list the moved task is leaving.
+ * @param movedEntry - The task-list entry being moved.
+ * @param movedTaskName - Name of the moved task.
+ * @param warnings - Collected warnings, appended in place.
+ */
+function collectCrossScopeReferenceCuts(
+  container: Specification.TaskList,
+  movedEntry: TaskEntry,
+  movedTaskName: string,
+  warnings: MoveTaskWarning[],
+): void {
+  for (const entry of container) {
+    if (entry === movedEntry) {
+      continue;
+    }
+
+    const sibling = readTaskEntry(entry);
+    if (!sibling) {
+      // Malformed entry — validation will flag it, nothing to cut.
+      continue;
+    }
+    const siblingTask = sibling.task as Specification.Task;
+
+    for (const caseName of removeSwitchCasesReferencing(siblingTask, movedTaskName)) {
+      warnings.push({ kind: "switch-case-pruned", ownerTaskName: sibling.name, caseName });
+    }
+    if (removeTaskLevelThen(siblingTask, movedTaskName)) {
+      warnings.push({ kind: "then-removed", ownerTaskName: sibling.name });
+    }
+  }
+
+  const movedTask = movedEntry[movedTaskName]!;
+  if (removeOutgoingTaskLevelThen(movedTask)) {
+    warnings.push({ kind: "then-removed", ownerTaskName: movedTaskName });
+  }
+  for (const caseName of removeSwitchCasesWithTaskNameTargets(movedTask)) {
+    warnings.push({ kind: "switch-case-pruned", ownerTaskName: movedTaskName, caseName });
+  }
+}
+
+/**
+ * Computes the insertion index of a move inside its destination list, expressed in
+ * post-removal coordinates: the moved entry is assumed to have already left its source
+ * position when the index is used.
+ *
+ * @param position - Where the task lands in the destination list.
+ * @param destination - Destination task list (still holding the moved entry when same-scope).
+ * @param targetParentId - Non-indexed editor id of the destination task list.
+ * @param sameScope - Whether the destination is the very list the task is moving from.
+ * @param sourceIndex - Current index of the moved entry in its source list.
+ * @param movedTaskName - Name of the moved task.
+ * @returns The index in the destination list at which the moved entry must be inserted.
+ * @throws Error when an `after` sibling belongs to another scope or cannot be found.
+ */
+function resolveMoveInsertIndex(
+  position: MoveTaskPosition,
+  destination: Specification.TaskList,
+  targetParentId: string,
+  sameScope: boolean,
+  sourceIndex: number,
+  movedTaskName: string,
+): number {
+  if (position === "start") {
+    return 0;
+  }
+
+  if (position === "end") {
+    // The moved entry still occupies the destination while this runs: an end-of-list
+    // insertion in the same list lands at `length - 1` once it is removed.
+    return sameScope ? destination.length - 1 : destination.length;
+  }
+
+  const afterTaskId = position.after;
+  const afterSegments = getPathSegments(afterTaskId);
+  const afterParentId = "/" + afterSegments.slice(0, -1).join("/");
+  const afterTaskName = afterSegments[afterSegments.length - 1]!;
+
+  if (afterParentId !== targetParentId) {
+    throw new Error(`afterTaskId "${afterTaskId}" does not belong to parent "${targetParentId}"`);
+  }
+
+  // Dropping a task right after itself leaves it exactly where it is.
+  if (sameScope && afterTaskName === movedTaskName) {
+    return sourceIndex;
+  }
+
+  const afterIndex = destination.findIndex((entry) => Object.hasOwn(entry, afterTaskName));
+
+  if (afterIndex === -1) {
+    throwTaskNotFound(afterTaskId);
+  }
+
+  // In the same list, an anchor located after the source shifts left once the source is
+  // removed; everywhere else the anchor index is already final.
+  return sameScope && afterIndex > sourceIndex ? afterIndex : afterIndex + 1;
 }
 
 /**
@@ -296,25 +491,15 @@ function updateThenReferences(
 }
 
 /**
- * Checks whether a value is a task-capable parent — that is, an object that was
- * reached directly from a task-list entry (making it a task) or is the workflow root.
+ * Property names whose value is a workflow task list (`TaskList`).
  *
- * This is used to distinguish objects like `ForkTaskConfiguration` (reached via
- * `fork → config object → branches`) from true task owners such as `DoTask` or `TryTask`
- * (reached via a task-list lookup).
- *
- * @param value - Value to test.
- * @param reachedViaTaskList - Whether the last traversal step into this value was a task-list lookup.
- * @param isWorkflowRoot - Whether this value is the workflow root.
- * @returns `true` when the value can own a sequential child task list.
+ * Only these names are accepted as the final segment of a parent id: `do` (the workflow root,
+ * a `do` task, or a `for`/`foreach`/`catch` configuration), `try` (a try task) and `branches`
+ * (a fork configuration). Any other array-valued property — a task's `switch` cases in
+ * particular — must stay rejected as an insertion/move destination, or task items would
+ * corrupt it.
  */
-function isTaskCapableParent(
-  value: unknown,
-  reachedViaTaskList: boolean,
-  isWorkflowRoot: boolean,
-): boolean {
-  return isWorkflowRoot || (reachedViaTaskList && typeof value === "object" && value !== null);
-}
+const TASK_LIST_PROPERTY_NAMES = new Set(["do", "try", "branches"]);
 
 /**
  * Walks `segments` through the workflow object, returning the node reached after the last
@@ -322,43 +507,36 @@ function isTaskCapableParent(
  *
  * At each step the traversal tries two strategies in order:
  * 1. **Task-list lookup** — when the current node is an array, find the entry whose key
- *    matches the segment and step into the task value.  Sets `reachedViaTaskList = true`.
+ *    matches the segment and step into the task value.
  * 2. **Object property** — when the segment is a plain property of the current object,
- *    step into it.  Sets `reachedViaTaskList = false`.
+ *    step into it.
  *
  * When neither strategy applies the `onError` callback is invoked (which must throw).
  *
  * @param start - Starting node (typically the workflow root).
  * @param segments - Path segments to walk.
  * @param onError - Called when a segment cannot be resolved; must throw.
- * @returns `{ node, reachedViaTaskList }` where `node` is the value after the final step.
+ * @returns The value after the final step.
  */
-function traversePathTo(
-  start: unknown,
-  segments: string[],
-  onError: () => never,
-): { node: unknown; reachedViaTaskList: boolean } {
+function traversePathTo(start: unknown, segments: string[], onError: () => never): unknown {
   let current: unknown = start;
-  let reachedViaTaskList = false;
 
   for (const segment of segments) {
     if (isTaskList(current)) {
       const entry = findTaskEntry(current, segment);
       if (entry !== undefined) {
         current = entry[segment];
-        reachedViaTaskList = true;
         continue;
       }
     } else if (current && typeof current === "object" && Object.hasOwn(current, segment)) {
       current = (current as Record<string, unknown>)[segment];
-      reachedViaTaskList = false;
       continue;
     }
 
     onError();
   }
 
-  return { node: current, reachedViaTaskList };
+  return current;
 }
 
 /**
@@ -398,9 +576,7 @@ function resolveTaskMutationTarget(
   }
 
   // Walk all but the last two segments to reach the node that owns the container array.
-  const { node } = traversePathTo(workflow, pathSegments.slice(0, -2), () =>
-    throwTaskNotFound(taskId),
-  );
+  const node = traversePathTo(workflow, pathSegments.slice(0, -2), () => throwTaskNotFound(taskId));
 
   // pathSegments.length >= 2 is guaranteed above, so these two are always defined.
   const containerName = pathSegments[pathSegments.length - 2]!;
@@ -428,13 +604,15 @@ function resolveTaskMutationTarget(
 /**
  * Resolves a non-indexed editor parent id to the task list it points to.
  *
- * The parent id must be a path that ends at a sequential child task-list property
- * owned by the workflow root or a task node, such as `/do`, `/do/tryBlock/try`,
- * or `/do/loopTask/do`.
+ * The parent id must be a path that ends at a task-list property — one of
+ * {@link TASK_LIST_PROPERTY_NAMES} — such as `/do` (workflow root), `/do/tryBlock/try`,
+ * `/do/loopTask/do`, `/do/parallelWork/fork/branches` or `/do/tryBlock/catch/do`.
  *
- * Intermediate config objects (e.g. `ForkTaskConfiguration` reached via `fork`)
- * are not considered valid task-capable parents, even when their property resolves
- * to a `TaskList`.
+ * Intermediate configuration objects (e.g. `ForkTaskConfiguration` reached via `fork`,
+ * or a `catch`/`foreach` configuration) are valid waypoints: their task lists are legitimate
+ * destinations for insertion and moves. The final segment allowlist is what keeps unrelated
+ * array-valued properties (a task's `switch` cases in particular) from being corrupted with
+ * task items.
  *
  * @param workflow - Workflow containing the target task list.
  * @param parentId - Non-indexed editor id pointing to a task list.
@@ -451,17 +629,16 @@ function resolveParentTaskList(
     throwInvalidParent(parentId);
   }
 
-  // Walk all but the last segment to reach the task-capable parent node.
-  const { node, reachedViaTaskList } = traversePathTo(workflow, pathSegments.slice(0, -1), () =>
-    throwInvalidParent(parentId),
-  );
-
   const listName = pathSegments[pathSegments.length - 1]!;
-  const isWorkflowRoot = node === workflow;
 
-  if (!isTaskCapableParent(node, reachedViaTaskList, isWorkflowRoot)) {
+  if (!TASK_LIST_PROPERTY_NAMES.has(listName)) {
     throwInvalidParent(parentId);
   }
+
+  // Walk all but the last segment to reach the node that owns the task list.
+  const node = traversePathTo(workflow, pathSegments.slice(0, -1), () =>
+    throwInvalidParent(parentId),
+  );
 
   if (!node || typeof node !== "object" || !Object.hasOwn(node, listName)) {
     throwInvalidParent(parentId);
@@ -629,7 +806,7 @@ export function deleteTask(
 
   // Remove any same-scope switch cases that pointed at the now-deleted task name.
   forEachTaskInList(container, (siblingTask) =>
-    pruneSwitchCasesReferencingTask(siblingTask, taskName),
+    removeSwitchCasesReferencing(siblingTask, taskName),
   );
 
   return workflowDraft;
@@ -689,4 +866,119 @@ export function addTask(
   container.splice(insertIndex, 0, createTaskItem(newTask));
 
   return workflowDraft;
+}
+
+// ---------------------------------------------------------------------------
+// moveTask
+// ---------------------------------------------------------------------------
+
+/**
+ * Where a moved task lands inside its destination task list: before the first entry
+ * (`"start"`), after a given sibling task id (`{ after }`), or after the last entry
+ * (`"end"`, the default).
+ */
+export type MoveTaskPosition = "start" | "end" | { after: string };
+
+/**
+ * A reference that a cross-scope move had to cut because it would dangle afterwards:
+ *
+ * - `switch-case-pruned` — a switch case whose `then` named the moved task (or the moved
+ *   task's own case targeting a former sibling) was removed;
+ * - `then-removed` — a task-level `then` targeting a former same-scope task was removed.
+ */
+export type MoveTaskWarning =
+  | { kind: "switch-case-pruned"; ownerTaskName: string; caseName: string }
+  | { kind: "then-removed"; ownerTaskName: string };
+
+/** Result of {@link moveTask}: the new workflow plus the warnings for every cut reference. */
+export type MoveTaskResult = {
+  workflow: Specification.Workflow;
+  warnings: MoveTaskWarning[];
+};
+
+/**
+ * Creates a copied workflow draft and moves the resolved named task entry into another
+ * (or the same) task list.
+ *
+ * This powers structural drag-and-drop: a move within the same list reorders the default
+ * sequential flow; a move into another list (a `do`, a `try`, a `catch.do`, a `for.do`,
+ * a `fork/branches`…) relocates the task — with its whole subtree when it is a container.
+ *
+ * Composing `deleteTask` + `addTask` is explicitly rejected as the implementation for this:
+ * the switch-case pruning `deleteTask` performs would silently destroy references that a
+ * move keeps valid.
+ *
+ * ## Guards
+ *
+ * - the destination cannot lie inside the moved task's own subtree;
+ * - task names are list-scoped identifiers: a move into a list that already holds the
+ *   same name throws instead of silently shadowing it;
+ * - `then` references and switch cases that the move leaves dangling are cut and reported
+ *   as warnings (reserved flow directives — `continue`, `exit`, `end` — are never cut);
+ *   same-scope moves never cut anything since names stay valid where they are.
+ *
+ * @param workflow - Source workflow instance to copy and update.
+ * @param taskId - Non-indexed editor task id that identifies the task to move.
+ * @param targetParentId - Non-indexed editor id of the task list that receives the task,
+ *   such as `/do`, `/do/tryBlock/try` or `/do/parallelWork/fork/branches`.
+ * @param position - Where the task lands in the destination list; `"end"` by default.
+ * @returns The moved workflow along with a warning per cut reference. When the move is a
+ *   same-scope no-op (the task lands back on its current index), the **source instance**
+ *   is returned unchanged so callers can skip committing.
+ * @throws Error when the task id or the parent id cannot be resolved.
+ * @throws Error when the destination lies inside the moved task's own subtree.
+ * @throws Error when the destination list already holds a task with the same name.
+ */
+export function moveTask(
+  workflow: Specification.Workflow,
+  taskId: string,
+  targetParentId: string,
+  position: MoveTaskPosition = "end",
+): MoveTaskResult {
+  // A destination inside the moved task's own subtree would make the task its own
+  // ancestor; any such parent id necessarily starts with the moved task's id.
+  if (targetParentId === taskId || targetParentId.startsWith(`${taskId}/`)) {
+    throw new Error(`Invalid move: "${taskId}" cannot be moved into its own subtree`);
+  }
+
+  const workflowDraft = createWorkflowDraft(workflow);
+  const { container, taskEntry, taskName } = resolveTaskMutationTarget(workflowDraft, taskId);
+  const destination = resolveParentTaskList(workflowDraft, targetParentId);
+
+  // A name can exist at most once per list, so moving within the same list can never
+  // conflict — the only entry holding the name is the one being moved. Any other holder
+  // of the name in the destination is a true conflict.
+  const hasNameConflict = destination.some(
+    (entry) => entry !== taskEntry && Object.hasOwn(entry, taskName),
+  );
+  if (hasNameConflict) {
+    throw new Error(`Name conflict: "${taskName}" already exists in "${targetParentId}"`);
+  }
+
+  const sameScope = destination === container;
+  const sourceIndex = container.indexOf(taskEntry);
+  const insertIndex = resolveMoveInsertIndex(
+    position,
+    destination,
+    targetParentId,
+    sameScope,
+    sourceIndex,
+    taskName,
+  );
+
+  // A same-scope move that lands the task back on its current index changes nothing:
+  // return the source instance so callers can skip committing.
+  if (sameScope && insertIndex === sourceIndex) {
+    return { workflow, warnings: [] };
+  }
+
+  const warnings: MoveTaskWarning[] = [];
+  if (!sameScope) {
+    collectCrossScopeReferenceCuts(container, taskEntry, taskName, warnings);
+  }
+
+  container.splice(sourceIndex, 1);
+  destination.splice(insertIndex, 0, taskEntry);
+
+  return { workflow: workflowDraft, warnings };
 }
