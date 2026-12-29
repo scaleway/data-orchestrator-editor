@@ -268,12 +268,20 @@ export function useStructuralNodeDrag(): StructuralNodeDragController {
       const taskId = node.id;
       const snapshot = { position: { ...node.position }, extent: node.extent };
 
-      if (model === null || draggedNodes.length > 1 || taskReferenceOf(node.data) === undefined) {
-        // Multi-node drags are out of scope and a non-task node has no move semantics;
-        // `nodesDraggable` and the per-node `draggable` flag should make this
-        // unreachable, but if a gesture slips through, hold the snapshot with no
-        // destinations so every pointer position resolves to no drop and the stop
-        // handler puts the node back where it started.
+      if (
+        model === null ||
+        isReadOnly ||
+        isContentStale ||
+        hasDirtyDraft ||
+        draggedNodes.length > 1 ||
+        taskReferenceOf(node.data) === undefined
+      ) {
+        // Drags are off while read-only, stale, with a dirty draft or with several
+        // nodes selected, and a non-task node has no move semantics; `nodesDraggable`
+        // and the per-node `draggable` flag should make this unreachable, but if a
+        // gesture slips through, hold the snapshot with no destinations so every
+        // pointer position resolves to no drop and the stop handler puts the node back
+        // where it started.
         activeDragRef.current = {
           taskId,
           snapshot,
@@ -308,13 +316,18 @@ export function useStructuralNodeDrag(): StructuralNodeDragController {
 
       setDragState({ taskId, destination: null, insertion: null, refusal: null });
     },
-    [model, setNodes, flowRectOf, taskChildrenOf],
+    [model, isReadOnly, isContentStale, hasDirtyDraft, setNodes, flowRectOf, taskChildrenOf],
   );
 
   const onNodeDrag = React.useCallback<RF.OnNodeDrag>(
     (event, node) => {
       const active = activeDragRef.current;
       if (active === null || node.id !== active.taskId) {
+        return;
+      }
+      // A refused gesture (snapshot with no destinations) shows no feedback at all;
+      // its stop handler still snaps the node back.
+      if (active.destinations.length === 0) {
         return;
       }
       const pointer = reactFlowInstance.screenToFlowPosition(screenPointerOfEvent(event));

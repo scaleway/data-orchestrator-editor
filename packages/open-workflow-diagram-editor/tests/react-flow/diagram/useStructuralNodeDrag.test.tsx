@@ -349,6 +349,27 @@ describe("useStructuralNodeDrag", () => {
     expect((await canvasProps()).nodesDraggable).toBe(false);
   });
 
+  it("refuses a gesture that slips through while read-only", async () => {
+    const { commitWorkflow } = renderDiagram({ isReadOnly: true });
+    const props = await canvasProps();
+
+    // React Flow should not start a drag while read-only; even if a gesture reached
+    // the handlers, nothing is shown, nothing is committed and the node snaps back.
+    const first = nodeById("/do/first");
+    await act(async () => {
+      props.onNodeDragStart(dragEvent(120, 500), first, [first]);
+      props.onNodeDrag(dragEvent(120, 500), first, [first]);
+      props.onNodeDragStop(dragEvent(120, 500), first, [first]);
+    });
+
+    expect(commitWorkflow).not.toHaveBeenCalled();
+    const rfNodes = (await canvasProps()).nodes;
+    expect(rfNodes.find((node) => node.id === "structural-insertion-line")).toBeUndefined();
+    expect(screen.getByTestId("diagram-container").className).not.toContain(
+      "structural-drag-refused",
+    );
+  });
+
   it("ignores drags of nodes that are not tasks", async () => {
     const { commitWorkflow } = renderDiagram();
     const props = await canvasProps();
