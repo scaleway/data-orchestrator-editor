@@ -22,11 +22,13 @@
  * 2. Selected edges (100)
  * 3. Edge labels - regular (1000)
  * 4. Edge labels - selected (1001)
+ * 5. Structural drag insertion line (1002)
  *
  * This ensures:
  * - Selected edges appear above regular edges
  * - All labels appear above all edges (preventing overlap)
  * - Selected edge labels appear above regular labels
+ * - The insertion line floats above everything while a task is dragged
  */
 export const ZINDEX = {
   /** Regular (unselected) edges */
@@ -40,4 +42,7 @@ export const ZINDEX = {
 
   /** Selected edge labels - appear above everything */
   EDGE_LABEL_SELECTED: 1001,
+
+  /** Structural drag insertion line - floats above nodes and labels during a drag */
+  DRAG_INSERTION_LINE: 1002,
 } as const;

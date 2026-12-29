@@ -42,6 +42,9 @@ export const INSERTION_LINE_MARGIN = 16;
 /** Minimum span of the insertion line along its cross axis, in flow units. */
 export const INSERTION_LINE_MIN_SPAN = 48;
 
+/** Rendered thickness of the insertion line, in flow units. */
+export const INSERTION_LINE_THICKNESS = 3;
+
 /** How far past the workflow's top-level tasks the root list still counts as a drop zone. */
 export const ROOT_DROP_ZONE_MARGIN = 60;
 
