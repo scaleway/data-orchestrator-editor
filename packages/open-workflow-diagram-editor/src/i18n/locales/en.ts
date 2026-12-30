@@ -125,6 +125,12 @@ export const en = {
   "taskList.noTasks": "No child tasks defined.",
   "taskList.label": "Task list",
   "taskList.editHint": "Click a task on the canvas to edit",
+  "drag.warnings.title": "This move removed references to the moved task:",
+  "drag.warnings.switchCase": "Switch case",
+  "drag.warnings.ofTask": "of the task",
+  "drag.warnings.thenOf": "The then of the task",
+  "drag.warnings.removed": "was removed — it pointed at the moved task.",
+  "drag.warnings.dismiss": "Dismiss the move warnings",
 } as const;
 
 export type TranslationKeys = keyof typeof en;

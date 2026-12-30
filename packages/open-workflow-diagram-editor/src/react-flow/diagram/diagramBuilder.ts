@@ -111,7 +111,14 @@ function buildReactFlowNode(
     height: size.height,
     width: size.width,
     position: { x: 0, y: 0 },
-    ...(isTerminal && { selectable: false, draggable: false }),
+    // Only task nodes carry a drag gesture (a structural move in the model, see
+    // useStructuralNodeDrag). Non-task nodes pin `draggable: false`, because React
+    // Flow's per-node flag overrides the global `nodesDraggable`; task nodes omit the
+    // flag entirely so they keep inheriting that global switch, which the drag hook
+    // turns off in read-only mode, on stale content, on a dirty draft or on a
+    // multi-selection.
+    ...(graphNode.taskReference === undefined && { draggable: false }),
+    ...(isTerminal && { selectable: false }),
     ...(graphNode.parentId !== "root" && {
       parentId: graphNode.parentId,
       extent: "parent",

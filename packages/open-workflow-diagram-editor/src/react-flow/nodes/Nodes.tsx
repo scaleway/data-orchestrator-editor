@@ -37,6 +37,12 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { CircleAlert } from "lucide-react";
 
+/**
+ * The structural drag insertion-line node type — a non-interactive ghost showing where
+ * a dragged task would land, see {@link InsertionLineNode}.
+ */
+export const INSERTION_LINE_NODE_TYPE = "insertion-line";
+
 export const ReactFlowNodeTypes: RF.NodeTypes = {
   [GraphNodeType.Start]: StartNode,
   [GraphNodeType.End]: EndNode,
@@ -59,6 +65,7 @@ export const ReactFlowNodeTypes: RF.NodeTypes = {
   [CALL_CONTAINER_NODE_TYPE]: CallContainerNode,
   [LISTEN_CONTAINER_NODE_TYPE]: ListenContainerNode,
   [GraphNodeType.Wait]: WaitNode,
+  [INSERTION_LINE_NODE_TYPE]: InsertionLineNode,
 };
 
 const KNOWN_BADGES = new Set([
@@ -391,4 +398,23 @@ export function CatchContainerNode({
 export type WaitNodeType = RF.Node<BaseNodeData<Specification.WaitTask>, typeof GraphNodeType.Wait>;
 export function WaitNode({ id, data, selected, type }: RF.NodeProps<WaitNodeType>) {
   return <LeafNodeContent id={id} data={data} selected={selected} type={type} />;
+}
+
+/* structural drag insertion line: a non-interactive ghost bar between siblings,
+   showing where a dragged task would land (built in Diagram from the drag state) */
+export type InsertionLineNodeData = {
+  /** Final rendered width of the bar, in flow units. */
+  width: number;
+  /** Final rendered height of the bar, in flow units. */
+  height: number;
+};
+export type InsertionLineNodeType = RF.Node<InsertionLineNodeData, typeof INSERTION_LINE_NODE_TYPE>;
+export function InsertionLineNode({ data }: RF.NodeProps<InsertionLineNodeType>) {
+  return (
+    <div
+      className="dec-insertion-line"
+      data-testid="structural-insertion-line"
+      style={{ width: data.width, height: data.height }}
+    />
+  );
 }

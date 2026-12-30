@@ -16,6 +16,7 @@
 
 export * from "./workflowSdk";
 export * from "./workflowEditing";
+export * from "./moveDestinations";
 export * from "./validationErrors";
 export * from "./graph";
 export * from "./paths";

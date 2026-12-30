@@ -442,6 +442,100 @@
   }
 }
 
+/* structural drag feedback: insertion line, destination halo, refusal cursor, move warnings */
+.dec-root .react-flow__node.dec-insertion-line-node {
+  pointer-events: none;
+  cursor: default;
+}
+
+.dec-root .dec-insertion-line {
+  background-color: rgb(var(--dec-selected-rgb));
+  border-radius: 9999px;
+  box-shadow: 0 0 8px 1px rgb(var(--dec-selected-rgb) / 0.55);
+}
+
+/* Destination container halo: the pointer is over this task list and the move is allowed. */
+.dec-root .react-flow__node.drop-target .dec-container-node {
+  box-shadow:
+    0 0 0 2px rgb(var(--dec-selected-rgb)),
+    0 0 16px 3px rgb(var(--dec-selected-rgb) / 0.35);
+}
+
+/* The pointer is over this task list but the move would be refused (name conflict). */
+.dec-root .react-flow__node.drop-refused .dec-container-node {
+  box-shadow:
+    0 0 0 2px var(--dec-error-accent),
+    0 0 12px 2px var(--dec-error-glow);
+}
+
+/* The gesture cannot land anywhere: refuse the cursor over the canvas. */
+.dec-root .structural-drag-refused .react-flow__node.dragging,
+.dec-root .structural-drag-refused .react-flow__pane {
+  cursor: not-allowed !important;
+}
+
+/* move warnings: references cut by the last committed move, over the canvas */
+.dec-root .dec-move-warnings-region {
+  @apply dec:absolute dec:top-3 dec:inset-x-14 dec:z-20 dec:flex dec:justify-center;
+  pointer-events: none;
+}
+
+.dec-root .dec-move-warnings {
+  @apply dec:flex
+    dec:items-start
+    dec:gap-2
+    dec:max-w-md
+    dec:px-3
+    dec:py-2
+    dec:rounded-md
+    dec:border
+    dec:text-sm;
+  pointer-events: auto;
+  background-color: var(--dec-notice-bg);
+  border-color: var(--dec-notice-border);
+  box-shadow: 0 1px 3px var(--dec-notice-shadow);
+  color: var(--dec-state-message-color);
+}
+
+.dec-root .dec-move-warnings__icon {
+  @apply dec:size-4 dec:shrink-0 dec:mt-0.5;
+  color: var(--dec-notice-icon);
+}
+
+.dec-root .dec-move-warnings__body {
+  @apply dec:flex-1 dec:min-w-0;
+}
+
+.dec-root .dec-move-warnings__title {
+  @apply dec:font-semibold;
+  color: var(--dec-state-title-color);
+}
+
+.dec-root .dec-move-warnings__list {
+  @apply dec:list-disc dec:list-inside dec:mt-1 dec:space-y-0.5;
+}
+
+.dec-root .dec-move-warnings__item code {
+  @apply dec:rounded dec:bg-gray-100 dec:px-1 dec:text-[11px] dec:font-mono;
+}
+
+.dec-root.dark .dec-move-warnings__item code {
+  @apply dec:bg-gray-800;
+}
+
+.dec-root .dec-move-warnings__dismiss {
+  @apply dec:shrink-0 dec:rounded dec:p-1 dec:text-gray-500 dec:hover:bg-gray-100;
+}
+
+.dec-root.dark .dec-move-warnings__dismiss {
+  @apply dec:text-gray-400 dec:hover:bg-gray-800;
+}
+
+.dec-root .dec-move-warnings__dismiss-icon {
+  @apply dec:size-3.5;
+}
+/* end structural drag feedback */
+
 /* custom edges */
 /* React flow SVG components do not work with classes defined into layers */
 .dec-root .edge-line {

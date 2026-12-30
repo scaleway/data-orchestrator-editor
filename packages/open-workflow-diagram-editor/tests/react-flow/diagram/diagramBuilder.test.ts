@@ -335,6 +335,22 @@ describe("diagramBuilder", () => {
         expect(uniqueIds.size).toBe(nodeIds.length);
       });
 
+      it("lets task nodes inherit the global drag switch and pins non-task nodes non-draggable", () => {
+        // React Flow's per-node `draggable` overrides the global `nodesDraggable`:
+        // task nodes must omit it so the read-only/stale/dirty/multi-select gates keep
+        // applying, while terminals, ports and container frames pin `draggable: false`.
+        for (const node of diagram.nodes) {
+          if (node.data.taskReference !== undefined) {
+            expect(node.draggable).toBeUndefined();
+          } else {
+            expect(node.draggable).toBe(false);
+          }
+        }
+        // Both kinds are present, so the assertion above actually discriminates.
+        expect(diagram.nodes.some((node) => node.data.taskReference !== undefined)).toBe(true);
+        expect(diagram.nodes.some((node) => node.data.taskReference === undefined)).toBe(true);
+      });
+
       it("creates nodes with expected types from workflow", () => {
         const nodeTypes = new Set(diagram.nodes.map((node) => node.type));
         expect(nodeTypes).toContain(GraphNodeType.Start);

@@ -17,12 +17,15 @@
 import * as React from "react";
 import * as RF from "@xyflow/react";
 import { useI18n } from "@openworkflowspec/i18n";
-import { ReactFlowNodeTypes } from "../nodes/Nodes";
+import { INSERTION_LINE_NODE_TYPE, ReactFlowNodeTypes } from "../nodes/Nodes";
 import "@xyflow/react/dist/style.css";
 import "./Diagram.css";
 import { ResolvedColorMode } from "@openworkflowspec/core";
 import { ReactFlowEdgeTypes } from "../edges/Edges";
 import { useDiagramEditorContext } from "../../store/DiagramEditorContext";
+import { useStructuralNodeDrag } from "./useStructuralNodeDrag";
+import { INSERTION_LINE_THICKNESS } from "./structuralDrag";
+import { MoveWarningsNotice } from "./MoveWarningsNotice";
 import { buildDiagramElements } from "./diagramBuilder";
 import { applyAutoLayout } from "./autoLayout";
 import { SidePanelTrigger } from "@/side-panel/SidePanelTrigger";
@@ -71,6 +74,10 @@ export const Diagram = ({ divRef, colorMode = "light" }: DiagramProps) => {
   } = useDiagramEditorContext();
 
   const { requestNavigation } = useEditSession();
+
+  // Structural drag-and-drop: dragging a task node moves it in the model, never
+  // cosmetically. Disabled by the hook while read-only, stale, or with a dirty draft.
+  const structuralDrag = useStructuralNodeDrag();
 
   const [minimapVisible, setMinimapVisible] = React.useState(false);
   const [layoutError, setLayoutError] = React.useState<Error | null>(null);
@@ -253,6 +260,62 @@ export const Diagram = ({ divRef, colorMode = "light" }: DiagramProps) => {
     };
   }, [model, errors, setNodes, setEdges, reactFlowInstance]);
 
+  // Structural drag feedback, derived at render time: the model-driven node state is
+  // never touched — the halo is a class on the hovered destination container and the
+  // insertion line is a ghost node appended outside of it, so the layout effect, the
+  // selection and the drag hit-test (which filters on `taskReference`) all ignore it.
+  const dragState = structuralDrag.dragState;
+  const insertion = dragState?.insertion ?? null;
+  const destinationContainerNodeId = dragState?.destination?.containerNodeId ?? null;
+
+  const renderedNodes = React.useMemo<RF.Node[]>(() => {
+    const withHalo =
+      destinationContainerNodeId === null
+        ? nodes
+        : nodes.map((node) =>
+            node.id === destinationContainerNodeId
+              ? {
+                  ...node,
+                  className: `${node.className ?? ""} ${
+                    insertion === null ? "drop-refused" : "drop-target"
+                  }`.trim(),
+                }
+              : node,
+          );
+
+    if (insertion === null) {
+      return withHalo;
+    }
+
+    // The insertion line: a thin bar across the siblings, centred on the gap line the
+    // geometry computed (horizontal between stacked siblings, vertical between branches).
+    const horizontal = insertion.axis === "y";
+    const width = horizontal ? insertion.lineRect.width : INSERTION_LINE_THICKNESS;
+    const height = horizontal ? INSERTION_LINE_THICKNESS : insertion.lineRect.height;
+
+    return withHalo.concat([
+      {
+        id: "structural-insertion-line",
+        type: INSERTION_LINE_NODE_TYPE,
+        position: {
+          x: insertion.lineRect.x - (horizontal ? 0 : INSERTION_LINE_THICKNESS / 2),
+          y: insertion.lineRect.y - (horizontal ? INSERTION_LINE_THICKNESS / 2 : 0),
+        },
+        width,
+        height,
+        data: { width, height },
+        zIndex: ZINDEX.DRAG_INSERTION_LINE,
+        selectable: false,
+        draggable: false,
+        deletable: false,
+        className: "dec-insertion-line-node",
+      },
+    ]);
+  }, [nodes, destinationContainerNodeId, insertion]);
+
+  // No insertion under the pointer while a drag is live: the gesture cannot land.
+  const isDragRefused = dragState !== null && insertion === null;
+
   if (layoutError) {
     return (
       <ErrorPage
@@ -266,13 +329,18 @@ export const Diagram = ({ divRef, colorMode = "light" }: DiagramProps) => {
   return (
     <div
       ref={divRef}
-      className={isReadOnly ? "dec:h-full dec:relative read-only" : "dec:h-full dec:relative"}
+      className={[
+        "dec:h-full",
+        "dec:relative",
+        ...(isReadOnly ? ["read-only"] : []),
+        ...(isDragRefused ? ["structural-drag-refused"] : []),
+      ].join(" ")}
       data-testid={"diagram-container"}
     >
       {!layoutReady ? null : (
         <RF.ReactFlow
           nodeTypes={ReactFlowNodeTypes}
-          nodes={nodes}
+          nodes={renderedNodes}
           edgeTypes={ReactFlowEdgeTypes}
           edges={edges}
           onNodesChange={onNodesChange}
@@ -296,7 +364,10 @@ export const Diagram = ({ divRef, colorMode = "light" }: DiagramProps) => {
           }}
           data-testid={"react-flow-canvas"}
           elevateEdgesOnSelect={false}
-          nodesDraggable={false}
+          nodesDraggable={structuralDrag.isNodeDragEnabled}
+          onNodeDragStart={structuralDrag.onNodeDragStart}
+          onNodeDrag={structuralDrag.onNodeDrag}
+          onNodeDragStop={structuralDrag.onNodeDragStop}
           nodesConnectable={false}
           // TEMPORARY until allowing deleting nodes
           deleteKeyCode={null}
@@ -324,6 +395,11 @@ export const Diagram = ({ divRef, colorMode = "light" }: DiagramProps) => {
           <RF.Background className="diagram-background" variant={RF.BackgroundVariant.Dots} />
         </RF.ReactFlow>
       )}
+
+      <MoveWarningsNotice
+        warnings={structuralDrag.lastMoveWarnings}
+        onDismiss={structuralDrag.dismissMoveWarnings}
+      />
     </div>
   );
 };
